@@ -127,7 +127,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js?v=20261229"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="/youtube-config.js?v=20261228" onerror="window.YOUTUBE_CONFIG_LOAD_ERROR=true"></script>
+<script src="/youtube-config.js?v=20261229" onerror="window.YOUTUBE_CONFIG_LOAD_ERROR=true"></script>
 <script>
 /* Firebase Web configuration is loaded from /firebase-config.js.
    YouTube search uses the separate YouTube API configuration. */
@@ -139,6 +139,7 @@ localStorage.setItem("khtv_tv_id",tvId);
 
 function clock(){ $('clock').textContent=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}); }
 clock();setInterval(clock,10000);
+window.addEventListener("load",()=>loadHomeVideos(),{once:true});
 function openScreen(title){$('screenTitle').textContent=title;$('screen').classList.add('show');}
 function closeScreen(){$('screen').classList.remove('show');}
 function showPair(){$('pairPanel').classList.add('show');$('settingsPanel').classList.remove('show');createPairing();}
@@ -188,6 +189,42 @@ function renderResults(){
   $('results').innerHTML=currentItems.length?currentItems.map((v,i)=>`<button class="result" data-index="${i}"><img src="${v.thumb}"><b>${safeText(v.title)}</b><small>${safeText(v.channel)} · ${fmtDuration(v.durationSeconds)}</small></button>`).join(""):"<p>Không có kết quả phù hợp. Shorts và video ngắn đã bị lọc.</p>";
   $('results').querySelectorAll(".result").forEach(b=>b.addEventListener("click",()=>playItem(currentItems[+b.dataset.index])));
 }
+
+async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn"){
+  const box=$("videos");
+  const apiKey=window.YOUTUBE_API_KEY||"";
+  if(!apiKey||apiKey==="PASTE_YOUR_API_KEY_HERE"){
+    box.innerHTML='<p class="home-loading">Chưa cấu hình YouTube API Key.</p>';
+    return;
+  }
+  box.innerHTML='<p class="home-loading">Đang cập nhật video mới...</p>';
+  try{
+    const url=new URL("https://www.googleapis.com/youtube/v3/search");
+    url.search=new URLSearchParams({part:"snippet",type:"video",maxResults:"25",safeSearch:"strict",regionCode:"KR",relevanceLanguage:"vi",order:"date",q,key:apiKey}).toString();
+    const response=await fetch(url,{cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error?.message||"YouTube API error");
+    const ids=(data.items||[]).map(x=>x.id?.videoId).filter(Boolean);
+    if(!ids.length){box.innerHTML='<p class="home-loading">Chưa có video phù hợp.</p>';return;}
+    const detailsUrl=new URL("https://www.googleapis.com/youtube/v3/videos");
+    detailsUrl.search=new URLSearchParams({part:"snippet,contentDetails",id:ids.join(","),key:apiKey}).toString();
+    const detailsResponse=await fetch(detailsUrl,{cache:"no-store"});
+    const details=await detailsResponse.json();
+    if(!detailsResponse.ok)throw new Error(details.error?.message||"YouTube videos API error");
+    const items=(details.items||[]).map(v=>{
+      const thumbs=v.snippet?.thumbnails||{};
+      const seconds=durationSeconds(v.contentDetails?.duration);
+      return {id:v.id,title:v.snippet?.title||"Video thiếu nhi",channel:v.snippet?.channelTitle||"",thumb:(thumbs.high||thumbs.medium||thumbs.default||{}).url||"",durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
+    }).filter(v=>v.durationSeconds>=MIN_VIDEO_SECONDS&&v.thumb);
+    if(!items.length){box.innerHTML='<p class="home-loading">Không có video dài phù hợp. Hãy thử tải lại sau.</p>';return;}
+    box.innerHTML=items.slice(0,12).map((v,i)=>'<button class="video" type="button" data-home-index="'+i+'"><span class="thumb"><img loading="lazy" src="'+safeText(v.thumb)+'" alt=""></span><span class="vtitle">'+safeText(v.title)+'</span><span class="vchannel">'+safeText(v.channel)+'</span></button>').join("");
+    box.querySelectorAll("[data-home-index]").forEach(b=>b.addEventListener("click",()=>playItem(items[Number(b.dataset.homeIndex)])));
+  }catch(err){
+    console.error("Không cập nhật được video trang chủ:",err);
+    box.innerHTML='<p class="home-loading">Không tải được video mới. '+safeText(err.message)+'</p>';
+  }
+}
+
 function playItem(v){
   if(!v||isShort(v)){alert("Nội dung Shorts/video ngắn không được phát trong Kids Home TV.");return;}
   $('playerWrap').classList.add("show");
