@@ -119,22 +119,18 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 <div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần điền Firebase project config và ghép đôi với ứng dụng điện thoại.</p><button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/firebase-config.js?v=20261229"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="/youtube-config.js?v=20261228" onerror="window.YOUTUBE_CONFIG_LOAD_ERROR=true"></script>
 <script>
-/* CẤU HÌNH: Firebase config của dự án Kids Home TV (nếu bật ghép đôi).
-   Tìm kiếm YouTube mở trang chính thức, không cần API key. */
-const FIREBASE_CONFIG = {
-  apiKey:"YOUR_FIREBASE_API_KEY",
-  authDomain:"YOUR_PROJECT.firebaseapp.com",
-  projectId:"YOUR_PROJECT_ID",
-  appId:"YOUR_FIREBASE_APP_ID"
-};
+/* Firebase Web configuration is loaded from /firebase-config.js.
+   YouTube search uses the separate YouTube API configuration. */
 const MIN_VIDEO_SECONDS = 180; // Lọc thận trọng video ngắn; có thể loại nhầm video thường dưới 3 phút.
 const $ = id => document.getElementById(id);
 let favorites = JSON.parse(localStorage.getItem("khtv_favorites")||"[]");
-let currentItems=[], player=null, db=null, pairCode="", tvId=localStorage.getItem("khtv_tv_id")||("tv_"+Math.random().toString(36).slice(2,11));
+let currentItems=[], player=null, db=null, firebaseAuth=null, firebaseReady=null, pairCode="", pairListener=null, householdListener=null, tvId=localStorage.getItem("khtv_tv_id")||("tv_"+Math.random().toString(36).slice(2,11));
 localStorage.setItem("khtv_tv_id",tvId);
 
 function clock(){ $('clock').textContent=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}); }
@@ -224,42 +220,67 @@ document.addEventListener("keydown",e=>{
     if(n!==i&&els[n]){els[n].focus();e.preventDefault();}
   }
 });
-/* Firebase pairing: TV tạo mã ghép đôi. Điện thoại sẽ cập nhật documents/tv_pairings/{code}
-   với status:'paired' và householdId sau khi người dùng xác nhận ghép đôi. */
+/* Secure QR pairing: each QR carries a one-time random token and expires quickly. */
 function randomCode(){return String(Math.floor(100000+Math.random()*900000));}
+function randomPairToken(){
+  const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+  return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function initFirebase(){
-  if(FIREBASE_CONFIG.apiKey.startsWith("YOUR_")){$('configStatus').textContent="Chưa cấu hình Firebase. Cần thông tin dự án Kids Home TV.";return;}
   try{
-    if(!window.firebase){$('configStatus').textContent="Không tải được Firebase SDK.";return;}
-    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
-    db=firebase.firestore();$('configStatus').textContent="Đã khởi tạo Firebase. Chờ cấu hình ghép đôi điện thoại.";
-  }catch(e){$('configStatus').textContent="Firebase: "+e.message;}
+    if(!window.firebase||!window.FIREBASE_CONFIG)throw new Error("Firebase SDK/configuration did not load.");
+    if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
+    firebaseAuth=firebase.auth();
+    if(!firebaseAuth.currentUser)await firebaseAuth.signInAnonymously();
+    db=firebase.firestore();
+    $('configStatus').textContent="Firebase connected. Ready to pair a phone.";
+    return true;
+  }catch(e){
+    $('configStatus').textContent="Firebase connection error: "+(e.message||e);
+    return false;
+  }
 }
 async function createPairing(){
-  pairCode=randomCode();$('pairCode').textContent=pairCode;$('pairStatus').textContent="Đang chờ điện thoại kết nối...";
-  const payload=JSON.stringify({app:"KidsHomeTV",version:1,tvId,code:pairCode});
-  $('qrcode').innerHTML="";
-  if(window.QRCode){new QRCode($('qrcode'),{text:payload,width:160,height:160});}
-  else $('qrcode').textContent="QR";
-  if(!db)return;
+  $('pairCode').textContent="------";$('pairStatus').textContent="Preparing a secure QR code…";$('qrcode').innerHTML="";
   try{
+    const ready=await (firebaseReady||Promise.resolve(false));
+    if(!ready||!db||!firebaseAuth||!firebaseAuth.currentUser)throw new Error("Firebase is not ready. Check Anonymous sign-in and Firestore setup.");
+    if(pairListener){pairListener();pairListener=null;}
+    pairCode=randomCode();
+    const pairToken=randomPairToken();
+    const expiresAt=firebase.firestore.Timestamp.fromMillis(Date.now()+180000);
     const ref=db.collection("tv_pairings").doc(pairCode);
-    await ref.set({tvId,code:pairCode,status:"waiting",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    ref.onSnapshot(s=>{
-      const d=s.data()||{};
-      if(d.status==="paired"&&d.householdId){$('pairStatus').innerHTML='<span class="status">Đã kết nối với điện thoại</span>';localStorage.setItem("khtv_household_id",d.householdId);listenHousehold(d.householdId);}
+    await ref.set({
+      tvId, tvUid:firebaseAuth.currentUser.uid, code:pairCode, status:"waiting",
+      pairToken, createdAt:firebase.firestore.FieldValue.serverTimestamp(), expiresAt
     });
-  }catch(e){$('pairStatus').textContent="Không tạo được mã ghép đôi: "+e.message;}
+    const payload=JSON.stringify({app:"KidsHomeTV",version:1,tvId,code:pairCode,pairToken});
+    $('pairCode').textContent=pairCode;
+    if(window.QRCode)new QRCode($('qrcode'),{text:payload,width:160,height:160});
+    else $('qrcode').textContent="QR";
+    $('pairStatus').textContent="Waiting for the phone to scan this QR code…";
+    pairListener=ref.onSnapshot(s=>{
+      const d=s.data()||{};
+      if(d.status==="paired"&&d.householdId){
+        $('pairStatus').innerHTML='<span class="status">Phone connected successfully</span>';
+        localStorage.setItem("khtv_household_id",d.householdId);
+        listenHousehold(d.householdId);
+      }
+    },e=>{$('pairStatus').textContent="Pairing listener error: "+e.message;});
+  }catch(e){
+    $('pairStatus').textContent="Could not create pairing code: "+(e.message||e);
+  }
 }
 function listenHousehold(householdId){
   if(!db)return;
-  db.collection("households").doc(householdId).collection("settings").doc("tv").onSnapshot(s=>{
+  if(householdListener){householdListener();householdListener=null;}
+  householdListener=db.collection("households").doc(householdId).collection("settings").doc("tv").onSnapshot(s=>{
     if(!s.exists)return;const d=s.data()||{};
     if(d.dailyLimitMinutes) localStorage.setItem("khtv_daily_limit",d.dailyLimitMinutes);
     if(Array.isArray(d.favorites)){favorites=d.favorites;localStorage.setItem("khtv_favorites",JSON.stringify(favorites));}
-  });
+  },e=>console.warn("Household sync:",e));
 }
-initFirebase();
+firebaseReady=initFirebase();
 </script>
 </body>
 </html>
