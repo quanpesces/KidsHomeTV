@@ -35,7 +35,7 @@ aside{display:none}
 .hero-copy{width:53%;text-shadow:0 3px 3px #064a9b55}
 .hero h1{font-size:clamp(30px,4vw,62px);line-height:1.04;margin:0 0 1vh;color:#fff;font-weight:900;-webkit-text-stroke:1px #0752a7}
 .hero p{font-size:clamp(17px,1.9vw,28px);font-weight:800;margin:0 0 2vh;color:#073f8c}
-.hero-art{position:absolute;right:2%;bottom:-5%;font-size:clamp(100px,16vw,245px);filter:drop-shadow(0 9px 5px #0752a733)}
+.hero-art{position:absolute;right:1.5%;bottom:-2%;width:48%;height:108%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 12px 12px #0752a744);pointer-events:none}.hero-copy{position:relative;z-index:2;width:52%}.hero{background:linear-gradient(110deg,#20a9f1 0%,#64d6f8 50%,#b6efff 100%)}@media(max-width:1100px){.hero-art{width:50%;right:0}}
 .playhero{background:#ed171d;border:4px solid white;border-radius:50px;padding:1.2vh 2vw;font-size:clamp(18px,2vw,29px);font-weight:900;box-shadow:0 4px 10px #0003}
 .sectionhead{display:flex;align-items:center;justify-content:space-between;font-size:clamp(20px,2vw,30px);font-weight:900}
 .sectionhead small{font-size:clamp(13px,1.1vw,17px);color:var(--muted);font-weight:500}
@@ -98,7 +98,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
   <main class="content">
     <section class="hero">
       <div class="hero-copy"><h1>Thế giới<br>hoạt hình vui nhộn</h1><p>Video dành cho bé</p><button class="playhero" id="heroPlay">Xem ngay</button></div>
-      
+      <img class="hero-art" src="/images/kids-hero.svg?v=1" alt="Các nhân vật hoạt hình vui nhộn dành cho bé" loading="eager">
     </section>
     <div class="sectionhead"><span id="sectionTitle">Video nổi bật cho bé</span><small id="sectionHint">Dùng phím mũi tên và OK trên remote</small></div>
     <div class="videos" id="videos">
