@@ -26,4 +26,37 @@
  <circle cx="570" cy="374" r="15" fill="#ffb5c7" opacity=".8"/><circle cx="700" cy="374" r="15" fill="#ffb5c7" opacity=".8"/>
 </g>
 <g fill="#fff"><circle cx="250" cy="245" r="7"/><circle cx="370" cy="245" r="7"/><circle cx="600" cy="305" r="6"/><circle cx="685" cy="305" r="6"/></g>
+
+<!-- Vietnamese children in red shirts with the national flag -->
+<g filter="url(#shadow)" stroke-linecap="round" stroke-linejoin="round">
+ <!-- boy -->
+ <g transform="translate(420 330)">
+  <path d="M-62 168q4-70 24-91h76q24 23 27 91z" fill="#e5232d" stroke="#b81926" stroke-width="5"/>
+  <path d="M-9 97l9 11 9-11-9-13z" fill="#fff"/>
+  <path d="M0 119l8 17 19 3-14 13 3 19-16-9-16 9 3-19-14-13 19-3z" fill="#ffdf35" stroke="none"/>
+  <rect x="-20" y="56" width="40" height="38" rx="15" fill="#f2b783"/>
+  <ellipse cx="0" cy="8" rx="57" ry="62" fill="#f6c18e"/>
+  <path d="M-56 7q-8-64 49-72 56-7 65 47l-13 14q-7-37-35-39-28 22-63 13z" fill="#39251f"/>
+  <path d="M-55-12q-4-35 24-48M-20-52q25-15 49 4" fill="none" stroke="#39251f" stroke-width="14"/>
+  <ellipse cx="-20" cy="13" rx="6" ry="9" fill="#29283a" stroke="none"/><ellipse cx="21" cy="13" rx="6" ry="9" fill="#29283a" stroke="none"/>
+  <path d="M-12 39q12 12 25 0" fill="none" stroke="#9e4b40" stroke-width="5"/>
+  <circle cx="-39" cy="31" r="9" fill="#ef8f83" stroke="none"/><circle cx="40" cy="31" r="9" fill="#ef8f83" stroke="none"/>
+ </g>
+ <!-- girl -->
+ <g transform="translate(785 330)">
+  <path d="M-66 168q5-70 26-91h80q22 24 26 91z" fill="#e5232d" stroke="#b81926" stroke-width="5"/>
+  <path d="M-9 97l9 11 9-11-9-13z" fill="#fff"/>
+  <path d="M0 119l8 17 19 3-14 13 3 19-16-9-16 9 3-19-14-13 19-3z" fill="#ffdf35" stroke="none"/>
+  <rect x="-20" y="56" width="40" height="38" rx="15" fill="#f2b783"/>
+  <path d="M-66 5q-8-70 66-72 69 0 67 77l-8 75-24 28-5-72q-30 17-63 0l-3 72-24-28z" fill="#30202a"/>
+  <ellipse cx="0" cy="8" rx="54" ry="61" fill="#f6c18e"/>
+  <path d="M-54 4q-5-65 51-70 53-5 58 53-27-24-51-32-26 29-58 29z" fill="#30202a"/>
+  <path d="M-45-42q-25 20-25 62M45-42q25 20 25 62" fill="none" stroke="#30202a" stroke-width="13"/>
+  <path d="M-62-43q-13-25 9-33 20-6 29 13 24-27 49-4 18-14 29 8-24 3-42 23-29-13-74-7z" fill="#ff6b91"/>
+  <ellipse cx="-20" cy="13" rx="6" ry="9" fill="#29283a" stroke="none"/><ellipse cx="21" cy="13" rx="6" ry="9" fill="#29283a" stroke="none"/>
+  <path d="M-12 39q12 12 25 0" fill="none" stroke="#9e4b40" stroke-width="5"/>
+  <circle cx="-39" cy="31" r="9" fill="#ef8f83" stroke="none"/><circle cx="40" cy="31" r="9" fill="#ef8f83" stroke="none"/>
+ </g>
+</g>
+
 </svg>
