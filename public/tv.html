@@ -88,7 +88,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 <div class="inline-search">
   
   <input id="homeSearchInput" type="text" placeholder="Tìm kiếm video YouTube..." autocomplete="off">
-  <button id="homeSearchGo">Tìm kiếm</button>
+  <button type="button" id="homeSearchGo">Tìm kiếm</button>
 </div>
 <div class="main">
   <main class="content">
@@ -111,7 +111,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 
 <div id="screen">
   <div class="screenhead"><span id="screenTitle">Tìm kiếm YouTube</span><button class="close" id="screenClose">Đóng ✕</button></div>
-  <div class="searchrow"><input id="searchInput" placeholder="Tìm video YouTube..." autocomplete="off"><button id="searchGo">Tìm kiếm</button></div>
+  <div class="searchrow"><input id="searchInput" placeholder="Tìm video YouTube..." autocomplete="off"><button type="button" id="searchGo">Tìm kiếm</button></div>
   <div class="results" id="results"></div>
 </div>
 <div id="playerWrap"><div class="playerbar"><b id="playingTitle">Đang phát</b><button class="close" id="playerClose">Đóng ✕</button></div><div id="player"></div><div class="playerbar"><span>Kids Home TV</span><span>Nhấn BACK để quay lại</span></div></div>
@@ -195,9 +195,11 @@ function playItem(v){
   $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1" title="YouTube player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
 }
 function closePlayer(){$('playerWrap').classList.remove("show");$('player').innerHTML="";}
-$('searchGo').onclick=()=>searchYouTube($('searchInput').value.trim());
-$('homeSearchGo').onclick=()=>{openScreen("Kết quả tìm kiếm YouTube");$('searchInput').value=$('homeSearchInput').value;searchYouTube($('homeSearchInput').value.trim());};
-$('homeSearchInput').addEventListener("keydown",e=>{if(e.key==="Enter")$('homeSearchGo').click();});
+// Chặn hành vi điều hướng mặc định trên trình duyệt TV; tìm kiếm luôn ở trong Kids Home TV.
+$('searchGo').onclick=(e)=>{e.preventDefault();e.stopPropagation();searchYouTube($('searchInput').value.trim());return false;};
+$('homeSearchGo').onclick=(e)=>{e.preventDefault();e.stopPropagation();openScreen("Kết quả tìm kiếm YouTube");$('searchInput').value=$('homeSearchInput').value;searchYouTube($('homeSearchInput').value.trim());return false;};
+$('homeSearchInput').addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();$('homeSearchGo').click();}});
+$('searchInput').addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();$('searchGo').click();}});
 $('parentMenu').onclick=showPair;
 $('searchInput').addEventListener("keydown",e=>{if(e.key==="Enter")searchYouTube($('searchInput').value.trim());});
 $('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;
