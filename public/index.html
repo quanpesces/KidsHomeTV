@@ -307,6 +307,11 @@ async function completeTVPairing(payload){
  if(finalData.status!=='paired'||finalData.householdId!==uid)throw new Error('TV chưa xác nhận ghép đôi. Hãy thử quét lại.');
  localStorage.setItem('khtv_household_id',uid);
  stopQRScan();
+ const remote=document.getElementById('remotePanel');
+ if(remote)remote.classList.remove('hidden');
+ const status=document.getElementById('connectionStatus');
+ if(status)status.textContent='Đã ghép đôi với Kids Home TV · Bảng điều khiển đã sẵn sàng';
+ if(remote)setTimeout(()=>remote.scrollIntoView({behavior:'smooth',block:'center'}),250);
  toast('Đã kết nối thành công với Kids Home TV!');
 }
 document.getElementById('qrScanButton')?.addEventListener('click',()=>{
