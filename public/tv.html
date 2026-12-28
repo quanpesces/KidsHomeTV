@@ -200,7 +200,7 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn")
   box.innerHTML='<p class="home-loading">Đang cập nhật video mới...</p>';
   try{
     const url=new URL("https://www.googleapis.com/youtube/v3/search");
-    url.search=new URLSearchParams({part:"snippet",type:"video",maxResults:"25",safeSearch:"strict",regionCode:"KR",relevanceLanguage:"vi",order:"date",q,key:apiKey}).toString();
+    url.search=new URLSearchParams({part:"snippet",type:"video",maxResults:"25",safeSearch:"strict",regionCode:"KR",relevanceLanguage:"vi",order:"date",q:query,key:apiKey}).toString();
     const response=await fetch(url,{cache:"no-store"});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error?.message||"YouTube API error");
