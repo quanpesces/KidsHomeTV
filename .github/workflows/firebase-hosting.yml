@@ -12,6 +12,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Create YouTube API config
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          if [ -z "$YOUTUBE_API_KEY" ]; then
+            echo 'window.YOUTUBE_API_KEY = "";' > public/youtube-config.js
+          else
+            printf 'window.YOUTUBE_API_KEY = "%s";\n' "$YOUTUBE_API_KEY" > public/youtube-config.js
+          fi
+
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
