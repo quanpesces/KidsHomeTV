@@ -246,7 +246,7 @@ main{padding:8px 10px 24px!important}
 <div class="panel-title"><div class="mini-icon">📺</div><div>Kết nối tivi LG</div></div>
 <p class="sub">Điện thoại và tivi cần dùng chung mạng Wi‑Fi.</p>
 <div class="connect-row"><input aria-label="Địa chỉ IP tivi" id="tvip" inputmode="decimal" placeholder="IP tivi (ví dụ 192.168.1.25)"/><button class="primary" onclick="connectTV()">Kết nối</button></div>
-<button class="qr-button" type="button" onclick="startQRScan()"><span>▦</span> Quét mã QR trên tivi</button>
+<button class="qr-button" id="qrScanButton" type="button"><span>▦</span> Quét mã QR trên tivi</button>
 <div class="status" id="connectionStatus">Chưa kết nối · Điện thoại và TV dùng chung Wi‑Fi</div>
 </section>
 <section class="panel hidden" id="remotePanel">
@@ -309,6 +309,17 @@ async function completeTVPairing(payload){
  stopQRScan();
  toast('Đã kết nối thành công với Kids Home TV!');
 }
+document.getElementById('qrScanButton')?.addEventListener('click',()=>{
+ const modal=document.getElementById('qrModal');
+ const help=document.getElementById('qrHelp');
+ modal.classList.remove('hidden');
+ help.textContent='Đang khởi động camera…';
+ startQRScan().catch(e=>{help.textContent='Lỗi khởi động máy quét: '+(e?.message||e);});
+});
+window.addEventListener('error',e=>{
+ const help=document.getElementById('qrHelp');
+ if(help)help.textContent='Lỗi ứng dụng: '+(e.message||'Không xác định');
+});
 async function startQRScan(){
  const modal=document.getElementById('qrModal'), video=document.getElementById('qrVideo'), help=document.getElementById('qrHelp');
  modal.classList.remove('hidden');
