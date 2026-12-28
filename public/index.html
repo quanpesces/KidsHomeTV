@@ -274,19 +274,51 @@ main{padding:8px 10px 24px!important}
 <div class="modal hidden" id="pinModal"><div class="modal-card"><h2>🔐 Xác nhận phụ huynh</h2><p>Nhập mã PIN để mở khu vực cài đặt mẫu.</p><input id="pinInput" inputmode="numeric" maxlength="8" placeholder="Mã PIN (mặc định bản mẫu: 1234)" type="password"/><button class="primary" onclick="checkPin()" style="width:100%">Xác nhận</button><p class="fine">PIN 1234 chỉ dùng minh họa giao diện, không phải bảo mật thực tế. Cần thay bằng xác thực an toàn trước khi phát hành.</p><button onclick="document.getElementById('pinModal').classList.add('hidden')" style="border:0;background:none;padding:10px 0;color:#536080">Đóng</button></div></div>
 </div>
 <div class="modal hidden" id="qrModal"><div class="modal-card qr-card"><h2>▦ Quét mã QR trên tivi</h2><p>Đưa mã QR đang hiển thị trên TV LG vào giữa khung hình.</p><video id="qrVideo" playsinline></video><div class="fine" id="qrHelp">Cho phép trình duyệt sử dụng camera để quét mã.</div><button class="secondary" type="button" onclick="stopQRScan()">Đóng</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 function toast(msg){let old=document.getElementById('toast');if(old)old.remove();let d=document.createElement('div');d.id='toast';d.textContent=msg;d.style.cssText='position:fixed;left:16px;right:16px;bottom:90px;background:#101b4d;color:white;padding:14px 16px;border-radius:15px;z-index:20;box-shadow:0 5px 20px #0003;font-size:14px';document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
-let qrStream=null, qrTimer=null;
+let qrStream=null, qrTimer=null, qrCanvas=null, qrContext=null, qrBusy=false;
 async function startQRScan(){
  const modal=document.getElementById('qrModal'), video=document.getElementById('qrVideo'), help=document.getElementById('qrHelp');
  modal.classList.remove('hidden');
- if(!('BarcodeDetector' in window)){help.textContent='Trình duyệt này chưa hỗ trợ đọc mã QR trực tiếp. Hãy mở bằng Chrome/Edge mới nhất hoặc nhập IP tivi bên dưới.';return;}
+ if(!window.isSecureContext){help.textContent='Camera chỉ hoạt động trên HTTPS. Hãy mở ứng dụng bằng https://kids-home-tv.web.app';return;}
+ if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){help.textContent='Trình duyệt không hỗ trợ camera. Hãy mở ứng dụng bằng Chrome trên điện thoại.';return;}
  try{
-  const detector=new BarcodeDetector({formats:['qr_code']});
-  qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-  video.srcObject=qrStream; await video.play(); help.textContent='Đang quét…';
-  qrTimer=setInterval(async()=>{try{if(video.readyState<2)return;const codes=await detector.detect(video);if(codes.length){const raw=codes[0].rawValue||'';document.getElementById('tvip').value=extractTVAddress(raw);help.textContent='Đã đọc được mã QR. Kiểm tra địa chỉ rồi bấm Kết nối.';stopQRCamera();toast('Đã quét mã QR. Hãy kiểm tra thông tin và bấm Kết nối.');}}catch(e){}},350);
- }catch(e){help.textContent='Không mở được camera. Hãy cấp quyền camera và mở trang bằng HTTPS, sau đó thử lại.';}
+  help.textContent='Đang yêu cầu quyền camera…';
+  qrStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  video.setAttribute('playsinline',''); video.muted=true; video.srcObject=qrStream;
+  await video.play();
+  qrCanvas=document.createElement('canvas'); qrContext=qrCanvas.getContext('2d',{willReadFrequently:true});
+  const detector=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
+  if(!detector && typeof window.jsQR!=='function'){
+    help.textContent='Đã mở camera nhưng thiếu bộ đọc mã QR. Hãy tải lại trang khi có kết nối Internet.';return;
+  }
+  help.textContent='Đang quét… Hãy đưa mã QR vào giữa khung hình.';
+  qrTimer=setInterval(async()=>{
+   if(qrBusy || video.readyState<2 || !video.videoWidth)return;
+   qrBusy=true;
+   try{
+    let raw='';
+    if(detector){const codes=await detector.detect(video);if(codes.length)raw=codes[0].rawValue||'';}
+    else{
+     qrCanvas.width=video.videoWidth;qrCanvas.height=video.videoHeight;
+     qrContext.drawImage(video,0,0,qrCanvas.width,qrCanvas.height);
+     const frame=qrContext.getImageData(0,0,qrCanvas.width,qrCanvas.height);
+     const code=window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:'dontInvert'});
+     if(code)raw=code.data||'';
+    }
+    if(raw){
+     document.getElementById('tvip').value=extractTVAddress(raw);
+     help.textContent='Đã đọc được mã QR. Kiểm tra địa chỉ rồi bấm Kết nối.';
+     stopQRCamera();toast('Đã quét mã QR. Hãy kiểm tra thông tin và bấm Kết nối.');
+    }
+   }catch(e){help.textContent='Không đọc được mã QR. Giữ mã rõ nét và đủ sáng.';}
+   finally{qrBusy=false;}
+  },300);
+ }catch(e){
+  const msg=e && e.name==='NotAllowedError'?'Bạn đã chặn quyền camera. Hãy vào cài đặt trang web và cho phép Camera.':e && e.name==='NotFoundError'?'Không tìm thấy camera trên thiết bị.':e && e.name==='NotReadableError'?'Camera đang được ứng dụng khác sử dụng. Hãy đóng ứng dụng đó.':'Không mở được camera: '+(e&&e.message?e.message:'hãy kiểm tra quyền camera của trình duyệt.');
+  help.textContent=msg;
+ }
 }
 function extractTVAddress(raw){try{const u=new URL(raw);return u.hostname||raw}catch(e){try{const j=JSON.parse(raw);return j.ip||j.host||j.address||raw}catch(e){return raw.trim()}}}
 function stopQRCamera(){if(qrTimer){clearInterval(qrTimer);qrTimer=null;}if(qrStream){qrStream.getTracks().forEach(t=>t.stop());qrStream=null;}const v=document.getElementById('qrVideo');if(v)v.srcObject=null;}
