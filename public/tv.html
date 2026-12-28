@@ -64,6 +64,8 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 #playerWrap{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;background:#000;z-index:100;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
 #playerWrap.show{display:flex}#player{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
 #player iframe{display:block;width:100%;height:100%;border:0}
+.player-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));z-index:110;width:46px;height:46px;border:1px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.player-x:focus{outline:3px solid #9bd4ff;outline-offset:2px}
 .playerbar{display:none!important}
 #pairPanel,#settingsPanel{position:fixed;inset:0;z-index:30;background:#06101ef5;display:none;align-items:center;justify-content:center}
 #pairPanel.show,#settingsPanel.show{display:flex}
@@ -115,7 +117,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
   <div class="searchrow"><input id="searchInput" type="text" lang="vi" inputmode="text" placeholder="Tìm video YouTube..." autocomplete="off" spellcheck="false"><button type="button" id="searchGo">Tìm kiếm</button></div>
   <div class="results" id="results"></div>
 </div>
-<div id="playerWrap"><div id="player"></div></div>
+<div id="playerWrap"><div id="player"></div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
 <div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại</h2><p>Mở Kids Home TV trên điện thoại và quét mã QR này để ghép đôi với TV.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><button class="action" id="pairClose">Đóng</button></div></div>
 <div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần điền Firebase project config và ghép đôi với ứng dụng điện thoại.</p><button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
