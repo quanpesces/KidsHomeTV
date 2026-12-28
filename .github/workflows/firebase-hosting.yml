@@ -12,15 +12,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Create YouTube API config
+      - name: Create and validate YouTube API config
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           if [ -z "$YOUTUBE_API_KEY" ]; then
-            echo 'window.YOUTUBE_API_KEY = "";' > public/youtube-config.js
-          else
-            printf 'window.YOUTUBE_API_KEY = "%s";\n' "$YOUTUBE_API_KEY" > public/youtube-config.js
+            echo "::error::GitHub Secret YOUTUBE_API_KEY is missing or empty."
+            exit 1
           fi
+          printf 'window.YOUTUBE_API_KEY = "%s";\n' "$YOUTUBE_API_KEY" > public/youtube-config.js
+          if ! grep -q 'window.YOUTUBE_API_KEY = "' public/youtube-config.js; then
+            echo "::error::Could not create public/youtube-config.js"
+            exit 1
+          fi
+          echo "YouTube config file created and validated (key value hidden)."
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
