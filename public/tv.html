@@ -61,9 +61,10 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 .result:focus{outline:3px solid #9bd4ff}
 .result img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
 .result b{display:block;margin-top:8px;font-size:17px}
-#playerWrap{position:fixed;inset:0;background:#000;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column}
-#playerWrap.show{display:flex}#player{width:88vw;height:78vh}
-.playerbar{width:88vw;display:flex;justify-content:space-between;padding:10px;color:white}
+#playerWrap{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;background:#000;z-index:100;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
+#playerWrap.show{display:flex}#player{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
+#player iframe{display:block;width:100%;height:100%;border:0}
+.playerbar{display:none!important}
 #pairPanel,#settingsPanel{position:fixed;inset:0;z-index:30;background:#06101ef5;display:none;align-items:center;justify-content:center}
 #pairPanel.show,#settingsPanel.show{display:flex}
 .dialog{background:#14253a;border:1px solid #3b5878;border-radius:22px;padding:32px;max-width:760px;width:80vw;text-align:center}
@@ -114,7 +115,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
   <div class="searchrow"><input id="searchInput" type="text" lang="vi" inputmode="text" placeholder="Tìm video YouTube..." autocomplete="off" spellcheck="false"><button type="button" id="searchGo">Tìm kiếm</button></div>
   <div class="results" id="results"></div>
 </div>
-<div id="playerWrap"><div class="playerbar"><b id="playingTitle">Đang phát</b><button class="close" id="playerClose">Đóng ✕</button></div><div id="player"></div><div class="playerbar"><span>Kids Home TV</span><span>Nhấn BACK để quay lại</span></div></div>
+<div id="playerWrap"><div id="player"></div></div>
 <div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại</h2><p>Mở Kids Home TV trên điện thoại và quét mã QR này để ghép đôi với TV.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><button class="action" id="pairClose">Đóng</button></div></div>
 <div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần điền Firebase project config và ghép đôi với ứng dụng điện thoại.</p><button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
@@ -186,9 +187,9 @@ function renderResults(){
 }
 function playItem(v){
   if(!v||isShort(v)){alert("Nội dung Shorts/video ngắn không được phát trong Kids Home TV.");return;}
-  $('playerWrap').classList.add("show");$('playingTitle').textContent=v.title||"YouTube";
+  $('playerWrap').classList.add("show");
   const id=v.id||new URL(v.url).searchParams.get("v");
-  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1" title="YouTube player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&controls=1&playsinline=0&fs=1" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
 }
 function closePlayer(){$('playerWrap').classList.remove("show");$('player').innerHTML="";}
 // Chặn hành vi điều hướng mặc định trên trình duyệt TV; tìm kiếm luôn ở trong Kids Home TV.
