@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b8f0ff"/><stop offset="1" stop-color="#effcff"/></linearGradient>
+ <radialGradient id="gold"><stop stop-color="#ffe77a"/><stop offset="1" stop-color="#f99b22"/></radialGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="12"/><feComponentTransfer><feFuncA type="linear" slope=".2"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="470" cy="505" rx="350" ry="28" fill="#2472a8" opacity=".13"/>
+<g fill="#fff" opacity=".9"><ellipse cx="125" cy="130" rx="80" ry="28"/><circle cx="90" cy="113" r="34"/><circle cx="140" cy="105" r="42"/><ellipse cx="765" cy="170" rx="80" ry="26"/><circle cx="730" cy="150" r="35"/><circle cx="780" cy="145" r="38"/></g>
+<g fill="#ffcf36"><path d="M115 235l13 28 31 4-23 21 6 31-27-15-27 15 6-31-23-21 31-4z"/><path d="M770 70l11 24 27 4-20 18 5 27-23-13-24 13 5-27-20-18 27-4z"/><path d="M455 70l9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3z"/></g>
+<!-- lion -->
+<g filter="url(#shadow)">
+ <g fill="#c96a1b"><circle cx="300" cy="280" r="166"/><circle cx="190" cy="175" r="57"/><circle cx="410" cy="175" r="57"/><circle cx="300" cy="125" r="55"/><circle cx="166" cy="290" r="55"/><circle cx="434" cy="290" r="55"/></g>
+ <circle cx="300" cy="275" r="133" fill="url(#gold)"/>
+ <ellipse cx="238" cy="275" rx="20" ry="29" fill="#fff"/><ellipse cx="360" cy="275" rx="20" ry="29" fill="#fff"/><circle cx="242" cy="280" r="11" fill="#202b48"/><circle cx="356" cy="280" r="11" fill="#202b48"/>
+ <ellipse cx="300" cy="330" rx="54" ry="40" fill="#fff1d1"/><path d="M278 317q22-25 44 0q-22 25-44 0" fill="#63321e"/><path d="M300 338q-5 24-25 22m25-22q5 24 25 22" fill="none" stroke="#63321e" stroke-width="6" stroke-linecap="round"/>
+ <path d="M270 404q30 25 60 0" fill="none" stroke="#e84a36" stroke-width="18" stroke-linecap="round"/>
+</g>
+<!-- bunny -->
+<g filter="url(#shadow)">
+ <ellipse cx="575" cy="175" rx="47" ry="130" transform="rotate(-12 575 175)" fill="#fff"/><ellipse cx="695" cy="175" rx="47" ry="130" transform="rotate(12 695 175)" fill="#fff"/>
+ <ellipse cx="575" cy="180" rx="22" ry="93" transform="rotate(-12 575 180)" fill="#ff9fbd"/><ellipse cx="695" cy="180" rx="22" ry="93" transform="rotate(12 695 180)" fill="#ff9fbd"/>
+ <circle cx="635" cy="330" r="130" fill="#fff"/>
+ <ellipse cx="592" cy="330" rx="17" ry="25" fill="#26324b"/><ellipse cx="678" cy="330" rx="17" ry="25" fill="#26324b"/>
+ <ellipse cx="635" cy="375" rx="45" ry="34" fill="#ffd7df"/><path d="M623 365q12-16 24 0q-12 15-24 0" fill="#f06f91"/>
+ <path d="M635 381q-4 17-20 16m20-16q4 17 20 16" fill="none" stroke="#8b5363" stroke-width="5" stroke-linecap="round"/>
+ <circle cx="570" cy="374" r="15" fill="#ffb5c7" opacity=".8"/><circle cx="700" cy="374" r="15" fill="#ffb5c7" opacity=".8"/>
+</g>
+<g fill="#fff"><circle cx="250" cy="245" r="7"/><circle cx="370" cy="245" r="7"/><circle cx="600" cy="305" r="6"/><circle cx="685" cy="305" r="6"/></g>
+</svg>
