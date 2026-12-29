@@ -125,7 +125,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 </div>
 <div id="playerWrap"><div id="player"></div><div id="youtubeCornerShield" aria-hidden="true"></div><div id="playerTimeBadge">Còn lại: --:--</div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
 <div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại với TV</h2><p>Dùng điện thoại quét mã QR để liên kết thiết bị và đồng bộ cài đặt phụ huynh. Mã có hiệu lực trong 3 phút.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><p class="pair-note">Lưu ý: Đây là ghép đôi Kids Home TV, không phải đăng nhập tài khoản Google/YouTube và không kích hoạt YouTube Premium.</p><button class="action" id="pairClose">Đóng</button></div></div>
-<div id="googleLoginPanel"><div class="dialog"><h2>Đăng nhập Google</h2><p>Quét mã QR bằng điện thoại hoặc mở địa chỉ xác nhận, sau đó nhập mã hiển thị bên dưới.</p><div id="googleQr" style="background:white;padding:14px;width:190px;height:190px;margin:18px auto"></div><div class="code" id="googleUserCode">--------</div><p id="googleLoginStatus">Đang tạo mã đăng nhập…</p><p class="pair-note">Đăng nhập này xác nhận tài khoản Google trong Kids Home TV. Không đăng nhập phiên YouTube chính thức và không kích hoạt YouTube Premium.</p><button class="close" id="googleLoginClose">Đóng</button></div></div><div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần ghép đôi với ứng dụng điện thoại.</p><div style="margin:18px auto;padding:16px;background:#1b2a3e;border-radius:14px;max-width:560px"><label for="dailyLimitSelect" style="display:block;font-size:18px;font-weight:800;margin-bottom:10px">Thời lượng xem mỗi lần mở ứng dụng</label><select id="dailyLimitSelect" style="font-size:20px;padding:10px 14px;border-radius:10px;background:#fff;color:#111;width:100%"><option value="15">15 phút</option><option value="30">30 phút</option><option value="45">45 phút</option><option value="60">60 phút</option><option value="90">90 phút</option><option value="120">120 phút</option><option value="0">Không giới hạn</option></select><button class="action" id="saveDailyLimit" style="margin-top:12px">Lưu giới hạn</button><p id="dailyLimitStatus" style="font-size:14px;margin:8px 0 0">Bộ đếm bắt đầu khi mở ứng dụng và chạy theo thời lượng phụ huynh cài đặt.</p></div><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><button class="action" id="showGoogleLogin">Đăng nhập Google</button> <button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
+<div id="googleLoginPanel"><div class="dialog"><h2>Đăng nhập Google</h2><p>Quét mã QR bằng điện thoại hoặc mở địa chỉ xác nhận, sau đó nhập mã hiển thị bên dưới.</p><div id="googleQr" style="background:white;padding:14px;width:190px;height:190px;margin:18px auto"></div><div class="code" id="googleUserCode">--------</div><p id="googleLoginStatus">Đang tạo mã đăng nhập…</p><p class="pair-note">Đăng nhập này xác nhận tài khoản Google trong Kids Home TV. Không đăng nhập phiên YouTube chính thức và không kích hoạt YouTube Premium.</p><button class="close" id="googleLoginClose">Đóng</button></div></div><div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần ghép đôi với ứng dụng điện thoại.</p><div style="margin:18px auto;padding:16px;background:#1b2a3e;border-radius:14px;max-width:560px"><label for="dailyLimitSelect" style="display:block;font-size:18px;font-weight:800;margin-bottom:10px">Thời lượng xem mỗi lần mở ứng dụng</label><select id="dailyLimitSelect" style="font-size:20px;padding:10px 14px;border-radius:10px;background:#fff;color:#111;width:100%"><option value="15">15 phút</option><option value="30">30 phút</option><option value="45">45 phút</option><option value="60">60 phút</option><option value="90">90 phút</option><option value="120">120 phút</option><option value="0">Không giới hạn</option></select><button class="action" id="saveDailyLimit" style="margin-top:12px">Lưu giới hạn</button><p id="dailyLimitStatus" style="font-size:14px;margin:8px 0 0">Bộ đếm bắt đầu khi mở ứng dụng và chạy theo thời lượng phụ huynh cài đặt.</p></div><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><p id="pairingStatus" style="font-size:15px;color:#aebdd0;margin:10px 0"></p><button class="action" id="showPair">Ghép nối điện thoại lần đầu</button><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><button class="action" id="showGoogleLogin">Đăng nhập Google</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -257,6 +257,13 @@ async function pollGoogleLogin(){
     googleDeviceCode=null;return;
   }
 }
+function openTVSettings(){
+ const paired=!!localStorage.getItem("khtv_household_id");
+ $("settingsPanel").classList.add("show");
+ $("showPair").classList.toggle("hidden",paired);
+ $("pairingStatus").textContent=paired?"Điện thoại đã ghép nối. Hãy thay đổi thời gian trong ứng dụng Kids Home trên điện thoại.":"Chưa ghép nối điện thoại. Hãy ghép nối một lần bằng mã QR bên dưới.";
+ if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);
+}
 function closePair(){$('pairPanel').classList.remove('show');}
 function safeText(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function durationSeconds(d){const m=String(d||"").match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m?(+(m[1]||0)*3600+ +(m[2]||0)*60+ +(m[3]||0)):0;}
@@ -356,7 +363,7 @@ $('homeSearchGo').onclick=(e)=>{e.preventDefault();e.stopPropagation();openScree
 $('homeSearchInput').addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();e.stopPropagation();$('homeSearchGo').click();}});
 $('searchInput').addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();e.stopPropagation();$('searchGo').click();}});
 $('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;
-$('settings').onclick=()=>requestParentApproval("settings");
+$('settings').onclick=()=>openTVSettings();
 $('saveDailyLimit').onclick=async()=>{
  const value=Number($("dailyLimitSelect").value)||0;applyDailyLimit(value);sessionRemainingSeconds=value*60;dailyLocked=false;warningShown=false;clearTimeout(warningTimer);$("dailyWarning").style.display="none";$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();
  $("dailyLimitStatus").textContent="Đã lưu thời lượng "+(value?value+" phút":"không giới hạn")+".";
@@ -424,6 +431,8 @@ async function initFirebase(){
     firebaseAuth=firebase.auth();
     if(!firebaseAuth.currentUser)await firebaseAuth.signInAnonymously();
     db=firebase.firestore();
+    const savedHousehold=localStorage.getItem("khtv_household_id");
+    if(savedHousehold)listenHousehold(savedHousehold);
     $('configStatus').textContent="Đã kết nối dịch vụ Kids Home TV. Có thể ghép đôi điện thoại để đồng bộ cài đặt phụ huynh.";
     return true;
   }catch(e){
@@ -432,6 +441,7 @@ async function initFirebase(){
   }
 }
 async function createPairing(){
+  if(localStorage.getItem("khtv_household_id")){ $("pairStatus").textContent="TV này đã ghép nối. Mã QR chỉ dùng một lần khi thiết lập ban đầu."; return; }
   $('pairCode').textContent="------";$('pairStatus').textContent="Preparing a secure QR code…";$('qrcode').innerHTML="";
   try{
     const ready=await (firebaseReady||Promise.resolve(false));
