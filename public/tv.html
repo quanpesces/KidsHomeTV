@@ -393,7 +393,7 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
   if(homeVideoLoading||(!reset&&homeVideoEnd))return;
   if(reset){
     homeVideoQuery=query;homeVideoPageToken="";homeVideoSeen=new Set();homeVideoEnd=false;
-    box.innerHTML='<p class="home-loading">Đang cập nhật video mới...</p>';
+    box.innerHTML='';
   }
   homeVideoLoading=true;
   let status=box.querySelector(".home-scroll-status");
