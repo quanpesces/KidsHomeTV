@@ -75,7 +75,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 .dialog{background:#14253a;border:1px solid #3b5878;border-radius:22px;padding:32px;max-width:760px;width:80vw;text-align:center}
 .dialog h2{font-size:32px;margin:0 0 12px}.dialog p{color:#c4d0df;font-size:18px;line-height:1.5}
 #qrcode{background:white;padding:14px;width:190px;height:190px;margin:18px auto}
-.code{font-size:28px;font-weight:900;letter-spacing:5px;color:#ffe44d}
+.code{font-size:28px;font-weight:900;letter-spacing:5px;color:#ffe44d}.pair-note{max-width:620px;margin:12px auto 0;font-size:14px!important;color:#aebdd0!important;line-height:1.45!important}
 .status{color:#65e68a;font-weight:800}
 .hidden{display:none!important}
 @media(max-width:1100px){.brand{min-width:auto}.topnav{gap:4px}.navbtn{padding:10px}.hero{height:34vh}.video{width:23%;min-width:23%}.thumb{height:16vh}}
@@ -121,7 +121,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
   <div class="results" id="results"></div>
 </div>
 <div id="playerWrap"><div id="player"></div><div id="youtubeCornerShield" aria-hidden="true"></div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
-<div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại</h2><p>Mở Kids Home TV trên điện thoại và quét mã QR này để ghép đôi với TV.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><button class="action" id="pairClose">Đóng</button></div></div>
+<div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại với TV</h2><p>Dùng điện thoại quét mã QR để liên kết thiết bị và đồng bộ cài đặt phụ huynh. Mã có hiệu lực trong 3 phút.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><p class="pair-note">Lưu ý: Đây là ghép đôi Kids Home TV, không phải đăng nhập tài khoản Google/YouTube và không kích hoạt YouTube Premium.</p><button class="action" id="pairClose">Đóng</button></div></div>
 <div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần điền Firebase project config và ghép đôi với ứng dụng điện thoại.</p><button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -280,7 +280,7 @@ async function initFirebase(){
     firebaseAuth=firebase.auth();
     if(!firebaseAuth.currentUser)await firebaseAuth.signInAnonymously();
     db=firebase.firestore();
-    $('configStatus').textContent="Firebase connected. Ready to pair a phone.";
+    $('configStatus').textContent="Đã kết nối dịch vụ Kids Home TV. Có thể ghép đôi điện thoại để đồng bộ cài đặt phụ huynh.";
     return true;
   }catch(e){
     $('configStatus').textContent="Firebase connection error: "+(e.message||e);
@@ -291,7 +291,7 @@ async function createPairing(){
   $('pairCode').textContent="------";$('pairStatus').textContent="Preparing a secure QR code…";$('qrcode').innerHTML="";
   try{
     const ready=await (firebaseReady||Promise.resolve(false));
-    if(!ready||!db||!firebaseAuth||!firebaseAuth.currentUser)throw new Error("Firebase is not ready. Check Anonymous sign-in and Firestore setup.");
+    if(!ready||!db||!firebaseAuth||!firebaseAuth.currentUser)throw new Error("Chưa kết nối được Firebase. Hãy kiểm tra cấu hình và quyền Firestore.");
     if(pairListener){pairListener();pairListener=null;}
     pairCode=randomCode();
     const pairToken=randomPairToken();
@@ -305,17 +305,25 @@ async function createPairing(){
     $('pairCode').textContent=pairCode;
     if(window.QRCode)new QRCode($('qrcode'),{text:payload,width:160,height:160});
     else $('qrcode').textContent="QR";
-    $('pairStatus').textContent="Waiting for the phone to scan this QR code…";
+    $('pairStatus').textContent="Đang chờ điện thoại quét mã và xác nhận ghép đôi…";
     pairListener=ref.onSnapshot(s=>{
+      if(!s.exists){
+        $('pairStatus').textContent="Mã ghép đôi không còn tồn tại. Hãy đóng và tạo mã mới.";
+        return;
+      }
       const d=s.data()||{};
       if(d.status==="paired"&&d.householdId){
-        $('pairStatus').innerHTML='<span class="status">Phone connected successfully</span>';
+        $('pairStatus').innerHTML='<span class="status">Đã kết nối điện thoại thành công. Đang trở về trang chủ…</span>';
         localStorage.setItem("khtv_household_id",d.householdId);
         listenHousehold(d.householdId);
+        if(pairListener){pairListener();pairListener=null;}
+        setTimeout(()=>{closePair();$('settingsPanel').classList.remove("show");},1600);
+      }else if(d.status==="expired"){
+        $('pairStatus').textContent="Mã đã hết hạn. Hãy đóng và quét mã mới.";
       }
-    },e=>{$('pairStatus').textContent="Pairing listener error: "+e.message;});
+    },e=>{$('pairStatus').textContent="Không thể theo dõi kết nối: "+e.message;});
   }catch(e){
-    $('pairStatus').textContent="Could not create pairing code: "+(e.message||e);
+    $('pairStatus').textContent="Không tạo được mã ghép đôi: "+(e.message||e);
   }
 }
 function listenHousehold(householdId){
