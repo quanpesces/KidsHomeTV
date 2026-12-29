@@ -288,13 +288,15 @@ async function ensurePhoneFirebase(){
  const auth=firebase.auth();
  if(typeof auth.authStateReady==='function')await auth.authStateReady();
  if(!auth.currentUser)await auth.signInAnonymously();
- const uid=auth.currentUser.uid,remembered=localStorage.getItem('khtv_household_id');
- if(remembered&&remembered!==uid)throw new Error('Tài khoản kết nối trên điện thoại đã thay đổi. Hãy ghép đôi lại điện thoại với TV bằng mã QR ghép đôi trong phần Cài đặt.');
+ const uid=auth.currentUser.uid;
  return {db:firebase.firestore(),uid};
 }
 async function approveTVAction(authId){
  if(typeof authId!=='string'||!/^([a-f0-9]{64})$/.test(authId))throw new Error('Mã xác nhận phụ huynh không hợp lệ.');
- const {db,uid}=await ensurePhoneFirebase(),ref=db.collection('tv_authorizations').doc(authId),snap=await ref.get();
+ const {db,uid}=await ensurePhoneFirebase();
+ const remembered=localStorage.getItem('khtv_household_id');
+ if(remembered&&remembered!==uid)throw new Error('Tài khoản điện thoại đã thay đổi. Hãy ghép đôi lại TV bằng mã QR ghép đôi trong Cài đặt.');
+ const ref=db.collection('tv_authorizations').doc(authId),snap=await ref.get();
  if(!snap.exists)throw new Error('Mã xác nhận không còn tồn tại. Tạo mã mới trên TV.');
  const d=snap.data()||{},expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
  if(d.status!=='waiting'||d.householdId!==uid||!['settings','unlock'].includes(d.purpose)||!d.tvId||expires<=Date.now())throw new Error('Mã đã hết hạn, đã sử dụng hoặc TV chưa ghép đôi với điện thoại này. Hãy quét mã mới.');
