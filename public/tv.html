@@ -396,8 +396,8 @@ async function requestParentApproval(purpose){
   if(!householdId)throw new Error("Chưa ghép đôi điện thoại phụ huynh. Hãy ghép đôi trước.");
   const authId=randomPairToken(),expiresAt=firebase.firestore.Timestamp.fromMillis(Date.now()+120000),ref=db.collection("tv_authorizations").doc(authId);
   await ref.set({tvId,tvUid:firebaseAuth.currentUser.uid,householdId,purpose,status:"waiting",createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt});
-  const payload=JSON.stringify({app:"KidsHomeTV",version:1,action:"parent-authorize",authId,householdId,tvId,purpose});
-  if(window.QRCode)new QRCode($("parentAuthQr"),{text:payload,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
+  const payload="KHTV1A:"+authId;
+  if(window.QRCode)new QRCode($("parentAuthQr"),{text:payload,width:240,height:240,correctLevel:QRCode.CorrectLevel.L});
   $("parentAuthStatus").textContent="Đang chờ phụ huynh quét mã trên điện thoại…";
   if(parentAuthListener){parentAuthListener();parentAuthListener=null;}
   parentAuthListener=ref.onSnapshot(s=>{
