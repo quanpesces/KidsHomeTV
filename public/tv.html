@@ -70,7 +70,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 #playerWrap.show .player-x.visible{opacity:1;visibility:visible;pointer-events:auto}
 .player-x:focus{outline:3px solid #9bd4ff;outline-offset:2px}
 .playerbar{display:none!important}
-#pairPanel,#settingsPanel{position:fixed;inset:0;z-index:30;background:#06101ef5;display:none;align-items:center;justify-content:center}
+#pairPanel,#settingsPanel,#googleLoginPanel{position:fixed;inset:0;z-index:30;background:#06101ef5;display:none;align-items:center;justify-content:center}#googleLoginPanel.show{display:flex}
 #pairPanel.show,#settingsPanel.show{display:flex}
 .dialog{background:#14253a;border:1px solid #3b5878;border-radius:22px;padding:32px;max-width:760px;width:80vw;text-align:center}
 .dialog h2{font-size:32px;margin:0 0 12px}.dialog p{color:#c4d0df;font-size:18px;line-height:1.5}
@@ -122,7 +122,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 </div>
 <div id="playerWrap"><div id="player"></div><div id="youtubeCornerShield" aria-hidden="true"></div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
 <div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại với TV</h2><p>Dùng điện thoại quét mã QR để liên kết thiết bị và đồng bộ cài đặt phụ huynh. Mã có hiệu lực trong 3 phút.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><p class="pair-note">Lưu ý: Đây là ghép đôi Kids Home TV, không phải đăng nhập tài khoản Google/YouTube và không kích hoạt YouTube Premium.</p><button class="action" id="pairClose">Đóng</button></div></div>
-<div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần điền Firebase project config và ghép đôi với ứng dụng điện thoại.</p><button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
+<div id="googleLoginPanel"><div class="dialog"><h2>Đăng nhập Google</h2><p>Quét mã QR bằng điện thoại hoặc mở địa chỉ xác nhận, sau đó nhập mã hiển thị bên dưới.</p><div id="googleQr" style="background:white;padding:14px;width:190px;height:190px;margin:18px auto"></div><div class="code" id="googleUserCode">--------</div><p id="googleLoginStatus">Đang tạo mã đăng nhập…</p><p class="pair-note">Đăng nhập này xác nhận tài khoản Google trong Kids Home TV. Không đăng nhập phiên YouTube chính thức và không kích hoạt YouTube Premium.</p><button class="close" id="googleLoginClose">Đóng</button></div></div><div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần điền Firebase project config và ghép đôi với ứng dụng điện thoại.</p><button class="action" id="showGoogleLogin">Đăng nhập Google</button> <button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -145,6 +145,66 @@ window.addEventListener("load",()=>loadHomeVideos(),{once:true});
 function openScreen(title){$('screenTitle').textContent=title;$('screen').classList.add('show');}
 function closeScreen(){$('screen').classList.remove('show');}
 function showPair(){$('pairPanel').classList.add('show');$('settingsPanel').classList.remove('show');createPairing();}
+const GOOGLE_LOGIN_WORKER = "https://kids-home-tv-login.sparkling-credit-3cbe.workers.dev";
+let googlePollTimer=null, googleDeviceCode=null, googleLoginExpires=0, googlePollInterval=5;
+function closeGoogleLogin(){
+  if(googlePollTimer){clearTimeout(googlePollTimer);googlePollTimer=null;}
+  googleDeviceCode=null;
+  $('googleLoginPanel').classList.remove('show');
+}
+async function startGoogleLogin(){
+  closeGoogleLogin();
+  $('settingsPanel').classList.remove('show');
+  $('googleLoginPanel').classList.add('show');
+  $('googleQr').innerHTML="";
+  $('googleUserCode').textContent="--------";
+  $('googleLoginStatus').textContent="Đang yêu cầu mã đăng nhập Google…";
+  try{
+    const r=await fetch(GOOGLE_LOGIN_WORKER+"/device",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    const d=await r.json();
+    if(!r.ok||!d.device_code||!d.user_code||!d.verification_url)throw new Error(d.error_description||d.error||"Không lấy được mã Google");
+    googleDeviceCode=d.device_code;
+    googlePollInterval=Math.max(5,Number(d.interval)||5);
+    googleLoginExpires=Date.now()+(Number(d.expires_in)||1800)*1000;
+    $('googleUserCode').textContent=d.user_code;
+    $('googleLoginStatus').textContent="Dùng điện thoại mở "+d.verification_url+" và nhập mã ở trên.";
+    if(window.QRCode)new QRCode($('googleQr'),{text:d.verification_url,width:160,height:160});
+    pollGoogleLogin();
+  }catch(e){
+    $('googleLoginStatus').textContent="Không thể bắt đầu đăng nhập: "+(e.message||e);
+  }
+}
+async function pollGoogleLogin(){
+  if(!googleDeviceCode||Date.now()>=googleLoginExpires){
+    $('googleLoginStatus').textContent="Mã đăng nhập đã hết hạn. Hãy đóng và thử lại.";
+    googleDeviceCode=null;return;
+  }
+  try{
+    const r=await fetch(GOOGLE_LOGIN_WORKER+"/token",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device_code:googleDeviceCode})});
+    const d=await r.json();
+    if(d.error==="authorization_pending"){
+      googlePollTimer=setTimeout(pollGoogleLogin,googlePollInterval*1000);return;
+    }
+    if(d.error==="slow_down"){
+      googlePollInterval+=5;googlePollTimer=setTimeout(pollGoogleLogin,googlePollInterval*1000);return;
+    }
+    if(d.error==="expired_token"||d.error==="access_denied"){
+      $('googleLoginStatus').textContent=d.error==="access_denied"?"Bạn đã từ chối đăng nhập Google.":"Mã đăng nhập đã hết hạn. Hãy thử lại.";
+      googleDeviceCode=null;return;
+    }
+    if(!r.ok||!d.access_token)throw new Error(d.error_description||d.error||"Đăng nhập chưa thành công");
+    const profileResponse=await fetch("https://openidconnect.googleapis.com/v1/userinfo",{headers:{Authorization:"Bearer "+d.access_token}});
+    const profile=await profileResponse.json();
+    if(!profileResponse.ok)throw new Error("Không lấy được thông tin tài khoản Google");
+    $('googleLoginStatus').innerHTML='<span class="status">Đăng nhập Google thành công: '+safeText(profile.email||"Tài khoản Google")+'. Đang trở về trang chủ…</span>';
+    googleDeviceCode=null;
+    setTimeout(()=>{closeGoogleLogin();$('settingsPanel').classList.remove("show");},1800);
+    return;
+  }catch(e){
+    $('googleLoginStatus').textContent="Lỗi đăng nhập: "+(e.message||e);
+    googleDeviceCode=null;return;
+  }
+}
 function closePair(){$('pairPanel').classList.remove('show');}
 function safeText(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function durationSeconds(d){const m=String(d||"").match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m?(+(m[1]||0)*3600+ +(m[2]||0)*60+ +(m[3]||0)):0;}
@@ -247,7 +307,7 @@ $('parentMenu').onclick=showPair;
 $('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;
 $('settings').onclick=()=>$('settingsPanel').classList.add("show");
 $('settingsClose').onclick=()=>$('settingsPanel').classList.remove("show");
-$('showPair').onclick=showPair;$('pairClose').onclick=closePair;
+$('showPair').onclick=showPair;$('pairClose').onclick=closePair;$('showGoogleLogin').onclick=startGoogleLogin;$('googleLoginClose').onclick=closeGoogleLogin;
 $('heroPlay').onclick=()=>{openScreen("Video nổi bật");$('searchInput').value="video thiếu nhi vui nhộn";searchYouTube($('searchInput').value);};
 document.querySelectorAll(".navbtn[data-category]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".navbtn").forEach(x=>x.classList.remove("active"));b.classList.add("active");
