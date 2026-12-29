@@ -306,6 +306,7 @@ async function pollGoogleLogin(){
 }
 function openTVSettings(){
  const paired=!!localStorage.getItem("khtv_household_id");
+ if(paired){requestParentApproval("settings");return;}
  $("settingsPanel").classList.add("show");
  $("showPair").classList.toggle("hidden",paired);
  $("disconnectTV").style.display=paired?"block":"none";
