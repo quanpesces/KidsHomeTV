@@ -292,44 +292,51 @@ async function ensurePhoneFirebase(){
  return {db:firebase.firestore(),uid};
 }
 async function approveTVAction(authId){
- if(typeof authId!=='string'||!/^([a-f0-9]{64})$/.test(authId))throw new Error('Mã xác nhận phụ huynh không hợp lệ.');
+ if(!/^\d{6}$/.test(String(authId||"")))throw new Error("Vui lòng nhập mã xác nhận gồm 6 chữ số.");
  const {db,uid}=await ensurePhoneFirebase();
  const remembered=localStorage.getItem('khtv_household_id');
- if(remembered&&remembered!==uid)throw new Error('Tài khoản điện thoại đã thay đổi. Hãy ghép đôi lại TV bằng mã QR ghép đôi trong Cài đặt.');
+ if(!remembered||remembered!==uid)throw new Error('Điện thoại chưa ghép đôi với TV này.');
  const ref=db.collection('tv_authorizations').doc(authId),snap=await ref.get();
- if(!snap.exists)throw new Error('Mã xác nhận không còn tồn tại. Tạo mã mới trên TV.');
+ if(!snap.exists)throw new Error('Không tìm thấy mã xác nhận. Kiểm tra mã trên TV.');
  const d=snap.data()||{},expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
- if(d.status!=='waiting'||d.householdId!==uid||!['settings','unlock'].includes(d.purpose)||!d.tvId||expires<=Date.now())throw new Error('Mã đã hết hạn, đã sử dụng hoặc TV chưa ghép đôi với điện thoại này. Hãy quét mã mới.');
+ if(d.code!==authId||d.status!=='waiting'||d.householdId!==uid||!['settings','unlock'].includes(d.purpose)||!d.tvId||expires<=Date.now())throw new Error('Mã đã hết hạn hoặc đã được sử dụng. Hãy lấy mã mới trên TV.');
  await ref.update({status:'approved',approvedBy:uid,approvedAt:firebase.firestore.FieldValue.serverTimestamp()});
  const done=await ref.get(),final=done.data()||{};
  if(final.status!=='approved'||final.approvedBy!==uid)throw new Error('TV chưa nhận được xác nhận. Hãy thử lại.');
- stopQRScan();toast(d.purpose==='settings'?'Đã xác nhận mở Cài đặt trên TV.':'Đã xác nhận mở khóa TV.');
+ localStorage.setItem('khtv_auth_until',String(Date.now()+180000));
+ document.getElementById('tvCodeStatus').textContent='Đã xác nhận thành công.';
+ toast(d.purpose==='settings'?'Đã xác nhận mở Cài đặt trên TV.':'Đã xác nhận mở khóa TV.');
 }
-async function completeTVPairing(payload){
- if(payload.app!=='KidsHomeTV'||payload.version!==1||!payload.tvId||!/^\d{6}$/.test(payload.code||'')||typeof payload.pairToken!=='string'||payload.pairToken.length<32)throw new Error('Mã QR Kids Home TV không hợp lệ.');
+async function completeTVPairingByCode(code){
+ if(!/^\d{6}$/.test(String(code||'')))throw new Error('Mã phải gồm đúng 6 chữ số.');
  const {db,uid}=await ensurePhoneFirebase();
- const pairRef=db.collection('tv_pairings').doc(payload.code);
- const snap=await pairRef.get();
- if(!snap.exists)throw new Error('Mã ghép đôi không còn tồn tại. Hãy tạo mã QR mới trên TV.');
- const d=snap.data()||{};
- const expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
- if(d.status!=='waiting'||d.tvId!==payload.tvId||d.pairToken!==payload.pairToken||expires<=Date.now())throw new Error('Mã QR đã hết hạn hoặc đã được sử dụng. Hãy tạo mã mới trên TV.');
+ const pairRef=db.collection('tv_pairings').doc(code),snap=await pairRef.get();
+ if(!snap.exists)throw new Error('Không tìm thấy mã ghép đôi. Kiểm tra mã trên TV.');
+ const d=snap.data()||{},expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
+ if(d.code!==code||d.status!=='waiting'||expires<=Date.now())throw new Error('Mã ghép đôi đã hết hạn hoặc đã được sử dụng. Hãy tạo mã mới trên TV.');
  const householdRef=db.collection('households').doc(uid);
- await householdRef.set({ownerUid:uid,tvId:payload.tvId,tvUid:d.tvUid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ await householdRef.set({ownerUid:uid,tvId:d.tvId,tvUid:d.tvUid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
  await householdRef.collection('settings').doc('tv').set({paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
  await pairRef.update({status:'paired',householdId:uid,phoneUid:uid,pairedAt:firebase.firestore.FieldValue.serverTimestamp()});
- const confirmed=await pairRef.get();
- const finalData=confirmed.data()||{};
- if(finalData.status!=='paired'||finalData.householdId!==uid)throw new Error('TV chưa xác nhận ghép đôi. Hãy thử quét lại.');
+ const confirmed=await pairRef.get(),finalData=confirmed.data()||{};
+ if(finalData.status!=='paired'||finalData.householdId!==uid)throw new Error('TV chưa xác nhận ghép đôi. Hãy thử lại.');
  localStorage.setItem('khtv_household_id',uid);
- stopQRScan();
- const remote=document.getElementById('remotePanel');
- if(remote)remote.classList.remove('hidden');
- const status=document.getElementById('connectionStatus');
- if(status)status.textContent='Đã ghép đôi với Kids Home TV · Bảng điều khiển đã sẵn sàng';
- if(remote)setTimeout(()=>remote.scrollIntoView({behavior:'smooth',block:'center'}),250);
- toast('Đã kết nối thành công với Kids Home TV!');
+ const remote=document.getElementById('remotePanel');if(remote)remote.classList.remove('hidden');
+ const status=document.getElementById('connectionStatus');if(status)status.textContent='Đã ghép đôi thành công với Kids Home TV.';
+ document.getElementById('tvCodeStatus').textContent='Ghép đôi thành công!';
+ toast('Đã ghép đôi thành công với Kids Home TV!');
 }
+async function submitTVCode(){
+ const input=document.getElementById('tvPairCode'),status=document.getElementById('tvCodeStatus'),code=(input?.value||'').trim();
+ status.textContent='Đang kiểm tra mã…';
+ try{
+  if(localStorage.getItem('khtv_household_id'))await approveTVAction(code);
+  else await completeTVPairingByCode(code);
+  status.textContent='Thao tác thành công.';input.value='';
+ }catch(e){status.textContent=e.message||String(e);}
+}
+document.getElementById('tvCodeSubmit')?.addEventListener('click',submitTVCode);
+document.getElementById('tvPairCode')?.addEventListener('keydown',e=>{if(e.key==='Enter')submitTVCode();});
 document.getElementById('qrScanButton')?.addEventListener('click',()=>{
  const modal=document.getElementById('qrModal');
  const help=document.getElementById('qrHelp');
@@ -403,7 +410,8 @@ function showSection(id){document.querySelectorAll('#timePanel,#appsPanel,#block
 async function saveTVTimeLimit(){
  const status=document.getElementById('tvTimeStatus');
  const householdId=localStorage.getItem('khtv_household_id');
- if(!householdId){status.textContent='Bạn cần ghép nối TV bằng mã QR một lần trước khi cài đặt.';return;}
+ if(!householdId){status.textContent='Bạn cần ghép đôi TV bằng mã 6 số trước khi cài đặt.';return;}
+ if(Number(localStorage.getItem('khtv_auth_until')||0)<Date.now()){status.textContent='Hãy nhập mã xác nhận trên TV trước khi thay đổi cài đặt.';return;}
  try{
   status.textContent='Đang gửi cài đặt sang TV…';
   const {db,uid}=await ensurePhoneFirebase();
