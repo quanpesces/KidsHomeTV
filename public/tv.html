@@ -77,7 +77,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 #pairPanel.show,#settingsPanel.show{display:flex}
 .dialog{background:#14253a;border:1px solid #3b5878;border-radius:22px;padding:32px;max-width:760px;width:80vw;text-align:center}
 .dialog h2{font-size:32px;margin:0 0 12px}.dialog p{color:#c4d0df;font-size:18px;line-height:1.5}
-#qrcode{background:#fff;padding:12px;width:276px;height:276px;box-sizing:border-box;margin:18px auto;display:flex;align-items:center;justify-content:center;overflow:hidden}#qrcode canvas,#qrcode img,#parentAuthQr canvas,#parentAuthQr img{display:block!important;max-width:100%;height:auto;margin:auto}#parentAuthQr{background:#fff;padding:12px;width:276px;height:276px;box-sizing:border-box;margin:20px auto;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px}#parentAuthPanel>div{box-sizing:border-box;max-height:92vh;overflow-y:auto;width:min(560px,92vw)}
+#qrcode{background:#fff;padding:14px;width:400px;height:400px;box-sizing:border-box;margin:18px auto;display:flex;align-items:center;justify-content:center;overflow:hidden}#qrcode canvas,#qrcode img,#parentAuthQr canvas,#parentAuthQr img{display:block!important;max-width:100%;height:auto;margin:auto}#parentAuthQr{background:#fff;padding:14px;width:400px;height:400px;box-sizing:border-box;margin:20px auto;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px}#parentAuthPanel>div{box-sizing:border-box;max-height:92vh;overflow-y:auto;width:min(560px,92vw)}
 .code{font-size:28px;font-weight:900;letter-spacing:5px;color:#ffe44d}.pair-note{max-width:620px;margin:12px auto 0;font-size:14px!important;color:#aebdd0!important;line-height:1.45!important}
 .status{color:#65e68a;font-weight:800}
 .hidden{display:none!important}
@@ -404,7 +404,7 @@ async function requestParentApproval(purpose){
   const authId=randomPairToken(),expiresAt=firebase.firestore.Timestamp.fromMillis(Date.now()+120000),ref=db.collection("tv_authorizations").doc(authId);
   await ref.set({tvId,tvUid:firebaseAuth.currentUser.uid,householdId,purpose,status:"waiting",createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt});
   const payload="KHTV1A:"+authId;
-  if(window.QRCode)new QRCode($("parentAuthQr"),{text:payload,width:240,height:240,correctLevel:QRCode.CorrectLevel.L});
+  if(window.QRCode)new QRCode($("parentAuthQr"),{text:payload,width:360,height:360,correctLevel:QRCode.CorrectLevel.L});
   $("parentAuthStatus").textContent="Đang chờ phụ huynh quét mã trên điện thoại…";
   if(parentAuthListener){parentAuthListener();parentAuthListener=null;}
   parentAuthListener=ref.onSnapshot(s=>{
@@ -455,9 +455,9 @@ async function createPairing(){
       tvId, tvUid:firebaseAuth.currentUser.uid, code:pairCode, status:"waiting",
       pairToken, createdAt:firebase.firestore.FieldValue.serverTimestamp(), expiresAt
     });
-    const payload=JSON.stringify({app:"KidsHomeTV",version:1,tvId,code:pairCode,pairToken});
+    const payload="KHTV1P:"+pairCode+":"+tvId+":"+pairToken;
     $('pairCode').textContent=pairCode;
-    if(window.QRCode)new QRCode($('qrcode'),{text:payload,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
+    if(window.QRCode)new QRCode($('qrcode'),{text:payload,width:360,height:360,correctLevel:QRCode.CorrectLevel.M});
     else $('qrcode').textContent="QR";
     $('pairStatus').textContent="Đang chờ điện thoại quét mã và xác nhận ghép đôi…";
     pairListener=ref.onSnapshot(s=>{
