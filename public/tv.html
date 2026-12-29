@@ -457,7 +457,7 @@ async function createPairing(){
     });
     const payload="KHTV1P:"+pairCode+":"+tvId+":"+pairToken;
     $('pairCode').textContent=pairCode;
-    if(window.QRCode)new QRCode($('qrcode'),{text:payload,width:360,height:360,correctLevel:QRCode.CorrectLevel.M});
+    if(window.QRCode)new QRCode($('qrcode'),{text:payload,width:360,height:360,correctLevel:QRCode.CorrectLevel.L});
     else $('qrcode').textContent="QR";
     $('pairStatus').textContent="Đang chờ điện thoại quét mã và xác nhận ghép đôi…";
     pairListener=ref.onSnapshot(s=>{
