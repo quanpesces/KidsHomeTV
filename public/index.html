@@ -248,6 +248,12 @@ main{padding:8px 10px 24px!important}
 <div class="connect-row"><input aria-label="Địa chỉ IP tivi" id="tvip" inputmode="decimal" placeholder="IP tivi (ví dụ 192.168.1.25)"/><button class="primary" onclick="connectTV()">Kết nối</button></div>
 
 <div class="status" id="connectionStatus">Chưa kết nối · Điện thoại và TV dùng chung Wi‑Fi</div>
+<div style="margin-top:16px;padding:16px;background:#f1f4ff;border:1px solid #d8e0ff;border-radius:16px">
+<strong style="display:block;color:#203b8b;margin-bottom:6px">🔐 Nhập mã từ TV</strong>
+<p class="sub" style="margin:0 0 10px">Mở Cài đặt trên TV để lấy mã 6 số. Nhập mã tại đây để mở quyền cài đặt phụ huynh trên TV.</p>
+<div class="connect-row"><input id="tvPairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Nhập mã 6 số"/><button class="primary" id="tvCodeSubmit" type="button">Xác nhận</button></div>
+<div class="status" id="tvCodeStatus" aria-live="polite">Chưa nhập mã.</div>
+</div>
 </section>
 <section class="panel hidden" id="remotePanel">
 <div class="panel-title"><div class="mini-icon">🎮</div><div>Điều khiển tivi</div></div>
