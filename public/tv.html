@@ -305,13 +305,14 @@ async function pollGoogleLogin(){
   }
 }
 function openTVSettings(){
- const paired=!!localStorage.getItem("khtv_household_id");
- if(paired){requestParentApproval("settings");return;}
- $("settingsPanel").classList.add("show");
- $("showPair").classList.toggle("hidden",paired);
- $("disconnectTV").style.display=paired?"block":"none";
- $("pairingStatus").textContent=paired?"Điện thoại đã ghép nối. Có thể cài đặt trên điện thoại hoặc ngắt kết nối bên dưới.":"Chưa ghép nối điện thoại. Hãy ghép nối một lần bằng mã 6 số.";
- if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);
+ const householdId=localStorage.getItem("khtv_household_id");
+ if(!householdId){
+   // Chưa ghép đôi: không cho vào phần cài đặt phụ huynh; chỉ mở màn hình ghép đôi.
+   showPair();
+   return;
+ }
+ // Đã ghép đôi: mọi lần mở cài đặt đều phải được phụ huynh xác nhận bằng mã một lần.
+ requestParentApproval("settings");
 }
 async function disconnectTV(){
  const householdId=localStorage.getItem("khtv_household_id");
@@ -516,7 +517,7 @@ async function requestParentApproval(purpose){
     else{dailyLocked=false;sessionRemainingSeconds=dailyLimitMinutes*60;warningShown=false;$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();}
    }else if(d.status==="expired")$("parentAuthStatus").textContent="Mã đã hết hạn. Hãy tạo mã mới.";
   },e=>{$("parentAuthStatus").textContent="Lỗi xác nhận: "+e.message;});
-  parentAuthTimeout=setTimeout(()=>{$("parentAuthStatus").textContent="Mã đã hết hạn. Hãy đóng và thử lại.";if(parentAuthListener){parentAuthListener();parentAuthListener=null;}},121000);
+  parentAuthTimeout=setTimeout(()=>{$("parentAuthStatus").textContent="Mã đã hết hạn. Hãy đóng và thử lại.";if(parentAuthListener){parentAuthListener();parentAuthListener=null;}},180000);
  }catch(e){$("parentAuthStatus").textContent=e.message||String(e);}
 }
 /* Secure QR pairing: each QR carries a one-time random token and expires quickly. */
