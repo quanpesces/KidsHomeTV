@@ -116,7 +116,8 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 </div>
 
 <div id="dailyWarning" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:190;background:rgba(122,75,0,.96);color:#fff;padding:22px 36px;border:3px solid #ffe44d;border-radius:20px;font-size:clamp(24px,3vw,42px);font-weight:900;text-align:center;box-shadow:0 8px 30px #0008;pointer-events:none">⏰ Bé còn 5 phút xem</div>
-<div id="dailyLock" style="display:none;position:fixed;inset:0;z-index:200;background:#07111d;align-items:center;justify-content:center;text-align:center;padding:5vw"><div style="max-width:760px"><div style="font-size:clamp(48px,8vw,100px);margin-bottom:20px">⏰</div><h1 style="font-size:clamp(30px,4vw,54px);margin:0 0 18px">Bé đã hết thời gian xem</h1><p style="font-size:clamp(18px,2vw,28px);color:#c4d0df;line-height:1.5">Thời gian xem đã hết. Bé hãy nhờ phụ huynh mở lại ứng dụng nhé!</p><div id="dailyLockTime" style="font-size:clamp(18px,1.8vw,25px);color:#ffe44d;font-weight:800;margin-top:24px"></div></div></div>
+<div id="dailyLock" style="display:none;position:fixed;inset:0;z-index:200;background:#07111d;align-items:center;justify-content:center;text-align:center;padding:5vw"><div style="max-width:760px"><div style="font-size:clamp(48px,8vw,100px);margin-bottom:20px">⏰</div><h1 style="font-size:clamp(30px,4vw,54px);margin:0 0 18px">Bé đã hết thời gian xem</h1><p style="font-size:clamp(18px,2vw,28px);color:#c4d0df;line-height:1.5">Thời gian xem đã hết. Bé hãy nhờ phụ huynh mở lại ứng dụng nhé!</p><div id="dailyLockTime" style="font-size:clamp(18px,1.8vw,25px);color:#ffe44d;font-weight:800;margin-top:24px"></div><button id="dailyUnlockButton" class="action" style="margin-top:28px;font-size:22px;padding:15px 30px">Phụ huynh quét mã QR để mở khóa</button></div></div>
+<div id="parentAuthPanel" style="display:none;position:fixed;inset:0;z-index:260;background:#06101ef5;align-items:center;justify-content:center;text-align:center;padding:24px"><div style="background:#14243a;border:1px solid #49617e;border-radius:22px;padding:30px;max-width:560px;width:100%;box-shadow:0 16px 50px #0009"><h2 id="parentAuthTitle" style="font-size:30px;margin:0 0 12px">Xác nhận phụ huynh</h2><p id="parentAuthDescription">Dùng ứng dụng Kids Home trên điện thoại để quét mã QR này.</p><div id="parentAuthQr" style="background:#fff;padding:14px;width:190px;height:190px;margin:20px auto"></div><p id="parentAuthStatus" style="font-weight:800;color:#ffe44d">Đang tạo mã xác nhận…</p><button id="parentAuthClose" class="close" style="margin-top:14px">Hủy</button></div></div>
 <div id="screen">
   <div class="screenhead"><span id="screenTitle">Tìm kiếm YouTube</span><button class="close" id="screenClose">Đóng ✕</button></div>
   <div class="searchrow"><input id="searchInput" type="text" lang="vi" inputmode="text" placeholder="Tìm video YouTube..." autocomplete="off" spellcheck="false"><button type="button" id="searchGo">Tìm kiếm</button></div>
@@ -355,14 +356,14 @@ $('homeSearchGo').onclick=(e)=>{e.preventDefault();e.stopPropagation();openScree
 $('homeSearchInput').addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();e.stopPropagation();$('homeSearchGo').click();}});
 $('searchInput').addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();e.stopPropagation();$('searchGo').click();}});
 $('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;
-$('settings').onclick=()=>{$('settingsPanel').classList.add("show");if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);};
+$('settings').onclick=()=>requestParentApproval("settings");
 $('saveDailyLimit').onclick=async()=>{
  const value=Number($("dailyLimitSelect").value)||0;applyDailyLimit(value);sessionRemainingSeconds=value*60;dailyLocked=false;warningShown=false;clearTimeout(warningTimer);$("dailyWarning").style.display="none";$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();
  $("dailyLimitStatus").textContent="Đã lưu thời lượng "+(value?value+" phút":"không giới hạn")+".";
  const hid=localStorage.getItem("khtv_household_id");
  if(hid&&db){try{await db.collection("households").doc(hid).collection("settings").doc("tv").set({dailyLimitMinutes:value},{merge:true});$("dailyLimitStatus").textContent+=" Đã đồng bộ với điện thoại.";}catch(e){$("dailyLimitStatus").textContent+=" Chưa đồng bộ được với điện thoại: "+e.message;}}
 };
-$('settingsClose').onclick=()=>$('settingsPanel').classList.remove("show");
+$('settingsClose').onclick=()=>$('settingsPanel').classList.remove("show");$('dailyUnlockButton').onclick=()=>requestParentApproval("unlock");$('parentAuthClose').onclick=closeParentApproval;
 $('showPair').onclick=showPair;$('pairClose').onclick=closePair;$('showGoogleLogin').onclick=startGoogleLogin;$('googleLoginClose').onclick=closeGoogleLogin;$('googleLogout').onclick=logoutGoogleAccount;
 $('heroPlay').onclick=()=>{openScreen("Video nổi bật");$('searchInput').value="video thiếu nhi vui nhộn";searchYouTube($('searchInput').value);};
 
@@ -379,6 +380,37 @@ document.addEventListener("keydown",e=>{
     if(n!==i&&els[n]){els[n].focus();e.preventDefault();}
   }
 });
+let parentAuthListener=null,parentAuthTimeout=null;
+function closeParentApproval(){
+ if(parentAuthListener){parentAuthListener();parentAuthListener=null;}
+ clearTimeout(parentAuthTimeout);$("parentAuthPanel").style.display="none";
+}
+async function requestParentApproval(purpose){
+ $("parentAuthPanel").style.display="flex";
+ $("parentAuthTitle").textContent=purpose==="settings"?"Mở Cài đặt phụ huynh":"Xác nhận mở khóa TV";
+ $("parentAuthDescription").textContent="Dùng ứng dụng Kids Home trên điện thoại đã ghép đôi để quét mã QR. Mã chỉ dùng một lần và hết hạn sau 2 phút.";
+ $("parentAuthStatus").textContent="Đang tạo mã xác nhận…";$("parentAuthQr").innerHTML="";
+ try{
+  const ready=await (firebaseReady||Promise.resolve(false)),householdId=localStorage.getItem("khtv_household_id");
+  if(!ready||!db||!firebaseAuth||!firebaseAuth.currentUser)throw new Error("TV chưa kết nối Firebase.");
+  if(!householdId)throw new Error("Chưa ghép đôi điện thoại phụ huynh. Hãy ghép đôi trước.");
+  const authId=randomPairToken(),expiresAt=firebase.firestore.Timestamp.fromMillis(Date.now()+120000),ref=db.collection("tv_authorizations").doc(authId);
+  await ref.set({tvId,tvUid:firebaseAuth.currentUser.uid,householdId,purpose,status:"waiting",createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt});
+  const payload=JSON.stringify({app:"KidsHomeTV",version:1,action:"parent-authorize",authId,householdId,tvId,purpose});
+  if(window.QRCode)new QRCode($("parentAuthQr"),{text:payload,width:180,height:180});
+  $("parentAuthStatus").textContent="Đang chờ phụ huynh quét mã trên điện thoại…";
+  if(parentAuthListener){parentAuthListener();parentAuthListener=null;}
+  parentAuthListener=ref.onSnapshot(s=>{
+   if(!s.exists)return;const d=s.data()||{};
+   if(d.status==="approved"&&d.approvedBy===householdId){
+    closeParentApproval();
+    if(purpose==="settings"){$("settingsPanel").classList.add("show");if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);}
+    else{dailyLocked=false;sessionRemainingSeconds=dailyLimitMinutes*60;warningShown=false;$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();}
+   }else if(d.status==="expired")$("parentAuthStatus").textContent="Mã đã hết hạn. Hãy tạo mã mới.";
+  },e=>{$("parentAuthStatus").textContent="Lỗi xác nhận: "+e.message;});
+  parentAuthTimeout=setTimeout(()=>{$("parentAuthStatus").textContent="Mã đã hết hạn. Hãy đóng và thử lại.";if(parentAuthListener){parentAuthListener();parentAuthListener=null;}},121000);
+ }catch(e){$("parentAuthStatus").textContent=e.message||String(e);}
+}
 /* Secure QR pairing: each QR carries a one-time random token and expires quickly. */
 function randomCode(){return String(Math.floor(100000+Math.random()*900000));}
 function randomPairToken(){
