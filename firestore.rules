@@ -32,6 +32,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // One-time parent approval requests for TV settings and session unlock.
+    match /tv_authorizations/{authId} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['tvId', 'tvUid', 'householdId', 'purpose', 'status', 'createdAt', 'expiresAt'])
+        && request.resource.data.tvUid == request.auth.uid
+        && request.resource.data.tvId is string
+        && request.resource.data.householdId is string
+        && request.resource.data.purpose in ['settings', 'unlock']
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(3, 'm')
+        && exists(/databases/$(database)/documents/households/$(request.resource.data.householdId))
+        && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.tvUid == request.resource.data.tvUid
+        && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.tvId == request.resource.data.tvId;
+      allow update: if request.auth != null
+        && resource.data.status == 'waiting'
+        && resource.data.expiresAt > request.time
+        && request.auth.uid == resource.data.householdId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedBy', 'approvedAt'])
+        && request.resource.data.status == 'approved'
+        && request.resource.data.approvedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
     match /households/{householdId} {
       allow get: if request.auth != null
         && (request.auth.uid == householdId || resource.data.tvUid == request.auth.uid);
