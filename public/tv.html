@@ -105,6 +105,19 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
  .home-recommendations .videos{grid-template-columns:repeat(2,minmax(0,1fr))}
  .home-recommendations .sectionhead small{display:none}
 }
+
+/* YouTube-like home video browser */
+.home-recommendations{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:1.2vh;overflow:hidden}
+.home-recommendations .sectionhead{flex:0 0 auto;font-size:clamp(20px,2vw,30px)}
+.home-recommendations .videos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:2vh 1.1vw;overflow-y:auto;overflow-x:hidden;min-height:0;flex:1;padding:4px}
+.home-recommendations .video{width:auto;min-width:0;min-height:0;display:flex;flex-direction:column;gap:.6vh;padding:4px;border-radius:12px;background:transparent;text-align:left}
+.home-recommendations .video:focus,.home-recommendations .video.selected{outline:3px solid #9bd4ff;background:#182e49;box-shadow:0 0 18px #58aaff55}
+.home-recommendations .thumb{width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:16/9;flex:0 0 auto;border-radius:12px;font-size:clamp(28px,3vw,56px)}
+.home-recommendations .thumb img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.home-recommendations .vtitle{font-size:clamp(14px,1.15vw,19px);line-height:1.35;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-recommendations .vchannel{font-size:clamp(12px,.95vw,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1100px){.home-recommendations .videos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.home-recommendations .videos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -121,22 +134,16 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 </div>
 <div class="main">
   <main class="content">
-    <div class="home-layout">
-      <section class="hero home-banner">
-        <img class="hero-banner-image" src="/images/home-banner.png?v=20261229-4" alt="Thế giới hoạt hình vui nhộn - Xem ngay" loading="eager" decoding="sync" fetchpriority="high" style="display:block;position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center" onerror="this.style.display='none';this.parentElement.style.background='#159fe8';">
-        <button class="home-banner-play" id="heroPlay" aria-label="Xem ngay"></button>
-      </section>
-      <section class="home-recommendations">
-        <div class="sectionhead"><span id="sectionTitle">Video nổi bật cho bé</span><small id="sectionHint">Dùng phím mũi tên và OK trên remote</small></div>
-        <div class="videos" id="videos">
-      <button class="video" data-id=""><span class="thumb">ABC</span><span class="vtitle">Bé học chữ cái</span><span class="vchannel">Học cùng bé</span></button>
-      <button class="video"><span class="thumb">ĐẠI DƯƠNG</span><span class="vtitle">Khám phá đại dương</span><span class="vchannel">Thế giới quanh ta</span></button>
-      <button class="video"><span class="thumb">CỔ TÍCH</span><span class="vtitle">Những câu chuyện cổ tích</span><span class="vchannel">Kể chuyện cho bé</span></button>
-      <button class="video"><span class="thumb">MÀU SẮC</span><span class="vtitle">Học màu sắc cùng bé</span><span class="vchannel">Vui học mỗi ngày</span></button>
-      <button class="video"><span class="thumb">ÂM NHẠC</span><span class="vtitle">Nhạc thiếu nhi vui nhộn</span><span class="vchannel">Ca hát cùng bé</span></button>
-        </div>
-      </section>
-    </div>
+    <section class="home-recommendations">
+      <div class="sectionhead"><span id="sectionTitle">Video dành cho bé</span><small id="sectionHint">Chọn video để xem</small></div>
+      <div class="videos" id="videos">
+        <button class="video" data-id=""><span class="thumb">ABC</span><span class="vtitle">Bé học chữ cái</span><span class="vchannel">Học cùng bé</span></button>
+        <button class="video"><span class="thumb">ĐẠI DƯƠNG</span><span class="vtitle">Khám phá đại dương</span><span class="vchannel">Thế giới quanh ta</span></button>
+        <button class="video"><span class="thumb">CỔ TÍCH</span><span class="vtitle">Những câu chuyện cổ tích</span><span class="vchannel">Kể chuyện cho bé</span></button>
+        <button class="video"><span class="thumb">MÀU SẮC</span><span class="vtitle">Học màu sắc cùng bé</span><span class="vchannel">Vui học mỗi ngày</span></button>
+        <button class="video"><span class="thumb">ÂM NHẠC</span><span class="vtitle">Nhạc thiếu nhi vui nhộn</span><span class="vchannel">Ca hát cùng bé</span></button>
+      </div>
+    </section>
   </main>
 </div>
 <footer><div class="safe"><span class="shield"></span><b>Kids Home TV</b> · <span class="green">Chế độ trẻ em</span>　│　An toàn　•　Bổ ích　•　Vui vẻ</div><div><span id="dailyTimeBadge">Thời gian hôm nay: --:--</span>　·　Cùng bé khám phá thế giới!</div></footer>
@@ -418,7 +425,7 @@ $('saveDailyLimit').onclick=async()=>{
 };
 $('settingsClose').onclick=()=>$('settingsPanel').classList.remove("show");$('dailyUnlockButton').onclick=()=>requestParentApproval("unlock");$('parentAuthClose').onclick=closeParentApproval;
 $('showPair').onclick=showPair;$('disconnectTV').onclick=disconnectTV;$('pairClose').onclick=closePair;$('showGoogleLogin').onclick=startGoogleLogin;$('googleLoginClose').onclick=closeGoogleLogin;$('googleLogout').onclick=logoutGoogleAccount;
-$('heroPlay').onclick=()=>{openScreen("Video nổi bật");$('searchInput').value="video thiếu nhi vui nhộn";searchYouTube($('searchInput').value);};
+
 
 /* Điều khiển remote TV: mũi tên, OK/Enter, Back/Escape */
 document.addEventListener("keydown",e=>{
