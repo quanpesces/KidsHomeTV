@@ -348,9 +348,11 @@ async function startQRScan(){
  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){help.textContent='Trình duyệt không hỗ trợ camera. Hãy mở ứng dụng bằng Chrome trên điện thoại.';return;}
  try{
   help.textContent='Đang yêu cầu quyền camera…';
-  qrStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  qrStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}}});
   video.setAttribute('playsinline',''); video.muted=true; video.srcObject=qrStream;
   await video.play();
+  const cameraTrack=qrStream.getVideoTracks()[0];
+  if(cameraTrack&&cameraTrack.applyConstraints){try{await cameraTrack.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(_){}}
   qrCanvas=document.createElement('canvas'); qrContext=qrCanvas.getContext('2d',{willReadFrequently:true});
   const detector=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
   if(!detector && typeof window.jsQR!=='function'){
@@ -367,7 +369,8 @@ async function startQRScan(){
     }
     // Use jsQR as a fallback even when BarcodeDetector exists but fails to decode.
     if(!raw&&typeof window.jsQR==='function'){
-     qrCanvas.width=video.videoWidth;qrCanvas.height=video.videoHeight;
+     const scanScale=Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight));
+     qrCanvas.width=Math.round(video.videoWidth*scanScale);qrCanvas.height=Math.round(video.videoHeight*scanScale);
      qrContext.drawImage(video,0,0,qrCanvas.width,qrCanvas.height);
      const frame=qrContext.getImageData(0,0,qrCanvas.width,qrCanvas.height);
      const code=window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:'attemptBoth'});
@@ -378,7 +381,7 @@ async function startQRScan(){
       help.textContent='Đã nhận mã. Đang xác nhận quyền phụ huynh…';
       await approveTVAction(raw.slice(7));
      }else{
-      let payload;try{payload=JSON.parse(raw);}catch(_){throw new Error('Không nhận diện được mã Kids Home TV. Hãy đưa trọn mã vào giữa khung quét.');}
+      let payload;if(raw.startsWith('KHTV1P:')){const parts=raw.split(':');if(parts.length!==4)throw new Error('Mã ghép đôi không hợp lệ. Hãy tạo mã mới trên TV.');payload={app:'KidsHomeTV',version:1,code:parts[1],tvId:parts[2],pairToken:parts[3]};}else{try{payload=JSON.parse(raw);}catch(_){throw new Error('Không nhận diện được mã Kids Home TV. Hãy đưa trọn mã vào giữa khung quét.');}}
       help.textContent='Đã quét mã. Đang xác thực và kết nối với TV…';
       await completeTVPairing(payload);
      }
