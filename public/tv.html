@@ -86,7 +86,26 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 .hero-banner-image{display:block;position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
 .home-banner-play{position:absolute;left:25%;top:59%;width:48%;height:36%;border:0;border-radius:999px;background:transparent;cursor:pointer;z-index:3}
 .home-banner-play:focus{outline:4px solid #fff;outline-offset:3px;background:#ffffff18}
-@media(max-width:900px){.home-banner-play{left:25%;top:59%;width:48%;height:36%}}</style>
+@media(max-width:900px){.home-banner-play{left:25%;top:59%;width:48%;height:36%}}
+/* Homepage: compact banner in one corner, recommendations in a multi-row grid */
+.home-layout{display:grid;grid-template-columns:minmax(220px,27%) minmax(0,1fr);gap:1.2vw;flex:1;min-height:0;overflow:hidden}
+.hero.home-banner{width:100%;height:auto;aspect-ratio:3.2/1;align-self:start;min-height:0;max-height:none;flex:0 0 auto;padding:0;background:#159fe8;border-radius:18px;display:block;position:relative;overflow:hidden}
+.hero-banner-image{display:block;position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.home-banner-play{position:absolute;left:25%;top:59%;width:48%;height:36%;border:0;border-radius:999px;background:transparent;cursor:pointer;z-index:3}
+.home-banner-play:focus{outline:3px solid #fff;outline-offset:2px;background:#ffffff18}
+.home-recommendations{min-width:0;min-height:0;display:flex;flex-direction:column;gap:1vh;overflow:hidden}
+.home-recommendations .sectionhead{flex:0 0 auto;font-size:clamp(17px,1.7vw,26px)}
+.home-recommendations .videos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.8vw;overflow:auto;min-height:0;flex:1;padding:3px}
+.home-recommendations .video{width:auto;min-width:0;min-height:0;display:flex;flex-direction:column;gap:.35vh;padding:3px}
+.home-recommendations .thumb{width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:16/9;flex:1 1 auto;font-size:clamp(24px,3vw,52px)}
+.home-recommendations .vtitle{font-size:clamp(12px,1.1vw,17px)}
+.home-recommendations .vchannel{font-size:clamp(10px,.9vw,14px)}
+@media(max-width:900px){
+ .home-layout{grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:1vw}
+ .home-recommendations .videos{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .home-recommendations .sectionhead small{display:none}
+}
+</style>
 </head>
 <body>
 <div id="app">
@@ -102,17 +121,21 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 </div>
 <div class="main">
   <main class="content">
-    <section class="hero home-banner">
-      <img class="hero-banner-image" src="/images/home-banner.png?v=20261229-4" alt="Thế giới hoạt hình vui nhộn - Xem ngay" loading="eager" decoding="sync" fetchpriority="high" style="display:block;position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center" onerror="this.style.display='none';this.parentElement.style.background='#159fe8';">
-      <button class="home-banner-play" id="heroPlay" aria-label="Xem ngay"></button>
-    </section>
-    <div class="sectionhead"><span id="sectionTitle">Video nổi bật cho bé</span><small id="sectionHint">Dùng phím mũi tên và OK trên remote</small></div>
-    <div class="videos" id="videos">
+    <div class="home-layout">
+      <section class="hero home-banner">
+        <img class="hero-banner-image" src="/images/home-banner.png?v=20261229-4" alt="Thế giới hoạt hình vui nhộn - Xem ngay" loading="eager" decoding="sync" fetchpriority="high" style="display:block;position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center" onerror="this.style.display='none';this.parentElement.style.background='#159fe8';">
+        <button class="home-banner-play" id="heroPlay" aria-label="Xem ngay"></button>
+      </section>
+      <section class="home-recommendations">
+        <div class="sectionhead"><span id="sectionTitle">Video nổi bật cho bé</span><small id="sectionHint">Dùng phím mũi tên và OK trên remote</small></div>
+        <div class="videos" id="videos">
       <button class="video" data-id=""><span class="thumb">ABC</span><span class="vtitle">Bé học chữ cái</span><span class="vchannel">Học cùng bé</span></button>
       <button class="video"><span class="thumb">ĐẠI DƯƠNG</span><span class="vtitle">Khám phá đại dương</span><span class="vchannel">Thế giới quanh ta</span></button>
       <button class="video"><span class="thumb">CỔ TÍCH</span><span class="vtitle">Những câu chuyện cổ tích</span><span class="vchannel">Kể chuyện cho bé</span></button>
       <button class="video"><span class="thumb">MÀU SẮC</span><span class="vtitle">Học màu sắc cùng bé</span><span class="vchannel">Vui học mỗi ngày</span></button>
       <button class="video"><span class="thumb">ÂM NHẠC</span><span class="vtitle">Nhạc thiếu nhi vui nhộn</span><span class="vchannel">Ca hát cùng bé</span></button>
+        </div>
+      </section>
     </div>
   </main>
 </div>
