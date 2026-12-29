@@ -63,7 +63,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 .result b{display:block;margin-top:8px;font-size:17px}
 #playerWrap{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;background:#000;z-index:100;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
 #playerWrap.show{display:flex}#player{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
-#player iframe{display:block;width:100%;height:100%;border:0}\n/* Chặn vùng nút mở YouTube ở góc dưới bên phải; giữ các vùng điều khiển khác */\n#youtubeCornerShield{position:absolute;right:0;bottom:0;width:76px;height:48px;z-index:105;background:transparent;pointer-events:auto;touch-action:none;cursor:default}
+#player iframe{display:block;width:100%;height:100%;border:0}\n/* Chặn vùng nút mở YouTube ở góc dưới bên phải; giữ các vùng điều khiển khác */\n#youtubeCornerShield{position:absolute;right:0;bottom:0;width:112px;height:64px;z-index:105;background:transparent;pointer-events:auto;touch-action:none;cursor:default}
 .player-x{position:absolute;top:calc(18px + env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);z-index:110;width:46px;height:46px;border:1px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s ease}
 #playerWrap.show .player-x.visible{opacity:1;visibility:visible;pointer-events:auto}
 .player-x:focus{outline:3px solid #9bd4ff;outline-offset:2px}
@@ -229,7 +229,7 @@ function playItem(v){
   if(!v||isShort(v)){alert("Nội dung Shorts/video ngắn không được phát trong Kids Home TV.");return;}
   $('playerWrap').classList.add("show");
   const id=v.id||new URL(v.url).searchParams.get("v");
-  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&controls=1&playsinline=0&fs=1" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
 }
 function closePlayer(){clearTimeout(playerXTimer);$('playerWrap').classList.remove("show");$('playerClose').classList.remove("visible");$('player').innerHTML="";}
 let playerXTimer;
