@@ -286,8 +286,11 @@ async function ensurePhoneFirebase(){
  if(!window.firebase||!window.FIREBASE_CONFIG)throw new Error('Không tải được cấu hình Firebase.');
  if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
  const auth=firebase.auth();
+ if(typeof auth.authStateReady==='function')await auth.authStateReady();
  if(!auth.currentUser)await auth.signInAnonymously();
- return {db:firebase.firestore(),uid:auth.currentUser.uid};
+ const uid=auth.currentUser.uid,remembered=localStorage.getItem('khtv_household_id');
+ if(remembered&&remembered!==uid)throw new Error('Tài khoản kết nối trên điện thoại đã thay đổi. Hãy ghép đôi lại điện thoại với TV bằng mã QR ghép đôi trong phần Cài đặt.');
+ return {db:firebase.firestore(),uid};
 }
 async function approveTVAction(authId){
  if(typeof authId!=='string'||!/^([a-f0-9]{64})$/.test(authId))throw new Error('Mã xác nhận phụ huynh không hợp lệ.');
@@ -351,18 +354,21 @@ async function startQRScan(){
   if(!detector && typeof window.jsQR!=='function'){
     help.textContent='Đã mở camera nhưng thiếu bộ đọc mã QR. Hãy tải lại trang khi có kết nối Internet.';return;
   }
-  help.textContent='Đang quét mã QR ghép đôi trên TV…';
+  help.textContent='Đang quét mã QR trên TV. Giữ điện thoại ổn định và đưa mã vào giữa khung hình…';
   qrTimer=setInterval(async()=>{
    if(qrBusy || video.readyState<2 || !video.videoWidth)return;
    qrBusy=true;
    try{
     let raw='';
-    if(detector){const codes=await detector.detect(video);if(codes.length)raw=codes[0].rawValue||'';}
-    else{
+    if(detector){
+     try{const codes=await detector.detect(video);if(codes&&codes.length)raw=codes[0].rawValue||'';}catch(_){}
+    }
+    // Use jsQR as a fallback even when BarcodeDetector exists but fails to decode.
+    if(!raw&&typeof window.jsQR==='function'){
      qrCanvas.width=video.videoWidth;qrCanvas.height=video.videoHeight;
      qrContext.drawImage(video,0,0,qrCanvas.width,qrCanvas.height);
      const frame=qrContext.getImageData(0,0,qrCanvas.width,qrCanvas.height);
-     const code=window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:'dontInvert'});
+     const code=window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:'attemptBoth'});
      if(code)raw=code.data||'';
     }
     if(raw){
