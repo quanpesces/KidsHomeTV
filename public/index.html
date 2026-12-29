@@ -289,6 +289,20 @@ async function ensurePhoneFirebase(){
  if(!auth.currentUser)await auth.signInAnonymously();
  return {db:firebase.firestore(),uid:auth.currentUser.uid};
 }
+async function approveTVAction(payload){
+ if(payload.app!=='KidsHomeTV'||payload.version!==1||payload.action!=='parent-authorize'||typeof payload.authId!=='string'||payload.authId.length!==64||!payload.tvId||!['settings','unlock'].includes(payload.purpose))throw new Error('Mã xác nhận phụ huynh không hợp lệ.');
+ const {db,uid}=await ensurePhoneFirebase();
+ if(payload.householdId!==uid)throw new Error('Bạn không phải tài khoản điện thoại đã ghép đôi với TV này.');
+ const ref=db.collection('tv_authorizations').doc(payload.authId),snap=await ref.get();
+ if(!snap.exists)throw new Error('Mã xác nhận không còn tồn tại. Tạo mã mới trên TV.');
+ const d=snap.data()||{},expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
+ if(d.status!=='waiting'||d.tvId!==payload.tvId||d.householdId!==uid||d.purpose!==payload.purpose||expires<=Date.now())throw new Error('Mã đã hết hạn hoặc đã được sử dụng. Hãy quét mã mới.');
+ await ref.update({status:'approved',approvedBy:uid,approvedAt:firebase.firestore.FieldValue.serverTimestamp()});
+ const done=await ref.get(),final=done.data()||{};
+ if(final.status!=='approved'||final.approvedBy!==uid)throw new Error('TV chưa nhận được xác nhận. Hãy thử lại.');
+ stopQRScan();
+ toast(payload.purpose==='settings'?'Đã xác nhận mở Cài đặt trên TV.':'Đã xác nhận mở khóa TV.');
+}
 async function completeTVPairing(payload){
  if(payload.app!=='KidsHomeTV'||payload.version!==1||!payload.tvId||!/^\d{6}$/.test(payload.code||'')||typeof payload.pairToken!=='string'||payload.pairToken.length<32)throw new Error('Mã QR Kids Home TV không hợp lệ.');
  const {db,uid}=await ensurePhoneFirebase();
@@ -357,8 +371,13 @@ async function startQRScan(){
     if(raw){
      let payload;
      try{payload=JSON.parse(raw);}catch(_){throw new Error('Đây không phải mã ghép đôi Kids Home TV.');}
-     help.textContent='Đã quét mã. Đang xác thực và kết nối với TV…';
-     await completeTVPairing(payload);
+     if(payload&&payload.action==='parent-authorize'){
+      help.textContent='Đã quét mã. Đang xác nhận quyền phụ huynh…';
+      await approveTVAction(payload);
+     }else{
+      help.textContent='Đã quét mã. Đang xác thực và kết nối với TV…';
+      await completeTVPairing(payload);
+     }
     }
    }catch(e){
     help.textContent=e&&e.message?e.message:'Không đọc được mã QR. Giữ mã rõ nét và đủ sáng.';
