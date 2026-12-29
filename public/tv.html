@@ -23,7 +23,7 @@ header{height:10vh;min-height:68px;display:flex;align-items:center;gap:2vw;flex-
 .navbtn{padding:1.3vh 1.4vw;border-radius:3vw;background:#1c2a3e;color:#f2f5fb;font-weight:700;font-size:clamp(13px,1.35vw,21px);white-space:nowrap}
 .navbtn.active,.navbtn:focus{background:#f5f7fb;color:#0d1725;outline:3px solid #8fc8ff}
 .topright{display:flex;align-items:center;gap:1.4vw;font-size:clamp(16px,1.7vw,25px);white-space:nowrap}
-#clock{font-weight:800}#settings{font-size:clamp(23px,2.3vw,34px);background:transparent}
+#clock{font-weight:800}#settings{font-size:clamp(16px,1.45vw,22px);font-weight:800;padding:10px 14px;border-radius:12px;background:#1c2a3e;border:1px solid #45617f;white-space:nowrap}
 .main{display:flex;gap:1.2vw;min-height:0;flex:1}
 aside{display:none}
 .sidebtn{height:11vh;min-height:66px;border-radius:14px;background:transparent;color:#c5d0e0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:clamp(12px,1.1vw,17px)}
@@ -89,7 +89,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
     <button class="navbtn active" data-category="Trang chủ">Trang chủ</button>
     <button class="navbtn" id="parentMenu">Phụ huynh</button>
   </nav>
-  <div class="topright"><span><b id="clock">--:--</b></span><button id="settings" aria-label="Cài đặt"></button></div>
+  <div class="topright"><span><b id="clock">--:--</b></span><button id="settings" aria-label="Cài đặt" title="Cài đặt">⚙ Cài đặt</button></div>
 </header>
 <div class="inline-search">
   
