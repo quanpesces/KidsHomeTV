@@ -82,7 +82,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 .status{color:#65e68a;font-weight:800}
 .hidden{display:none!important}
 @media(max-width:1100px){.brand{min-width:auto}.topnav{gap:4px}.navbtn{padding:10px}.hero{height:34vh}.video{width:23%;min-width:23%}.thumb{height:16vh}}
-</style>
+ #playerTimeBadge{position:absolute;top:18px;right:22px;z-index:170;padding:9px 15px;border-radius:12px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:clamp(16px,1.8vw,24px);font-weight:900;pointer-events:none;text-shadow:0 1px 3px #000} #playerWrap:not(.show) #playerTimeBadge{display:none}</style>
 </head>
 <body>
 <div id="app">
@@ -115,14 +115,14 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 <footer><div class="safe"><span class="shield"></span><b>Kids Home TV</b> · <span class="green">Chế độ trẻ em</span>　│　An toàn　•　Bổ ích　•　Vui vẻ</div><div><span id="dailyTimeBadge">Thời gian hôm nay: --:--</span>　·　Cùng bé khám phá thế giới!</div></footer>
 </div>
 
-<div id="dailyWarning" style="display:none;position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);z-index:150;background:#7a4b00;color:#fff;padding:16px 28px;border:2px solid #ffe44d;border-radius:16px;font-size:clamp(18px,2vw,28px);font-weight:900;box-shadow:0 8px 30px #0008">⏰ Bé còn 5 phút xem</div>
+<div id="dailyWarning" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:190;background:rgba(122,75,0,.96);color:#fff;padding:22px 36px;border:3px solid #ffe44d;border-radius:20px;font-size:clamp(24px,3vw,42px);font-weight:900;text-align:center;box-shadow:0 8px 30px #0008;pointer-events:none">⏰ Bé còn 5 phút xem</div>
 <div id="dailyLock" style="display:none;position:fixed;inset:0;z-index:200;background:#07111d;align-items:center;justify-content:center;text-align:center;padding:5vw"><div style="max-width:760px"><div style="font-size:clamp(48px,8vw,100px);margin-bottom:20px">⏰</div><h1 style="font-size:clamp(30px,4vw,54px);margin:0 0 18px">Bé đã hết thời gian xem</h1><p style="font-size:clamp(18px,2vw,28px);color:#c4d0df;line-height:1.5">Thời gian xem đã hết. Bé hãy nhờ phụ huynh mở lại ứng dụng nhé!</p><div id="dailyLockTime" style="font-size:clamp(18px,1.8vw,25px);color:#ffe44d;font-weight:800;margin-top:24px"></div></div></div>
 <div id="screen">
   <div class="screenhead"><span id="screenTitle">Tìm kiếm YouTube</span><button class="close" id="screenClose">Đóng ✕</button></div>
   <div class="searchrow"><input id="searchInput" type="text" lang="vi" inputmode="text" placeholder="Tìm video YouTube..." autocomplete="off" spellcheck="false"><button type="button" id="searchGo">Tìm kiếm</button></div>
   <div class="results" id="results"></div>
 </div>
-<div id="playerWrap"><div id="player"></div><div id="youtubeCornerShield" aria-hidden="true"></div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
+<div id="playerWrap"><div id="player"></div><div id="youtubeCornerShield" aria-hidden="true"></div><div id="playerTimeBadge">Còn lại: --:--</div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
 <div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại với TV</h2><p>Dùng điện thoại quét mã QR để liên kết thiết bị và đồng bộ cài đặt phụ huynh. Mã có hiệu lực trong 3 phút.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><p class="pair-note">Lưu ý: Đây là ghép đôi Kids Home TV, không phải đăng nhập tài khoản Google/YouTube và không kích hoạt YouTube Premium.</p><button class="action" id="pairClose">Đóng</button></div></div>
 <div id="googleLoginPanel"><div class="dialog"><h2>Đăng nhập Google</h2><p>Quét mã QR bằng điện thoại hoặc mở địa chỉ xác nhận, sau đó nhập mã hiển thị bên dưới.</p><div id="googleQr" style="background:white;padding:14px;width:190px;height:190px;margin:18px auto"></div><div class="code" id="googleUserCode">--------</div><p id="googleLoginStatus">Đang tạo mã đăng nhập…</p><p class="pair-note">Đăng nhập này xác nhận tài khoản Google trong Kids Home TV. Không đăng nhập phiên YouTube chính thức và không kích hoạt YouTube Premium.</p><button class="close" id="googleLoginClose">Đóng</button></div></div><div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần ghép đôi với ứng dụng điện thoại.</p><div style="margin:18px auto;padding:16px;background:#1b2a3e;border-radius:14px;max-width:560px"><label for="dailyLimitSelect" style="display:block;font-size:18px;font-weight:800;margin-bottom:10px">Thời lượng xem mỗi lần mở ứng dụng</label><select id="dailyLimitSelect" style="font-size:20px;padding:10px 14px;border-radius:10px;background:#fff;color:#111;width:100%"><option value="15">15 phút</option><option value="30">30 phút</option><option value="45">45 phút</option><option value="60">60 phút</option><option value="90">90 phút</option><option value="120">120 phút</option><option value="0">Không giới hạn</option></select><button class="action" id="saveDailyLimit" style="margin-top:12px">Lưu giới hạn</button><p id="dailyLimitStatus" style="font-size:14px;margin:8px 0 0">Bộ đếm bắt đầu khi mở ứng dụng và chạy theo thời lượng phụ huynh cài đặt.</p></div><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><button class="action" id="showGoogleLogin">Đăng nhập Google</button> <button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
@@ -143,21 +143,25 @@ localStorage.setItem("khtv_tv_id",tvId);
 
 const DAILY_LIMIT_KEY="khtv_daily_limit";
 let dailyLimitMinutes=Math.max(0,Number(localStorage.getItem(DAILY_LIMIT_KEY)||0));
-let sessionRemainingSeconds=dailyLimitMinutes*60,lastUsageTick=Date.now(),dailyLocked=false;
+let sessionRemainingSeconds=dailyLimitMinutes*60,lastUsageTick=Date.now(),dailyLocked=false,warningShown=false,warningTimer=null;
 function fmtClockSeconds(n){n=Math.max(0,Math.ceil(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
 function applyDailyLimit(v){
  const next=Math.max(0,Math.floor(Number(v)||0));
  const changed=next!==dailyLimitMinutes;
  dailyLimitMinutes=next;localStorage.setItem(DAILY_LIMIT_KEY,String(dailyLimitMinutes));
  if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);
- if(changed){sessionRemainingSeconds=dailyLimitMinutes*60;dailyLocked=false;$("dailyLock").style.display="none";lastUsageTick=Date.now();}
+ if(changed){sessionRemainingSeconds=dailyLimitMinutes*60;dailyLocked=false;warningShown=false;clearTimeout(warningTimer);$("dailyWarning").style.display="none";$("dailyLock").style.display="none";lastUsageTick=Date.now();}
  updateDailyTimerUI();
 }
 function updateDailyTimerUI(){
- const left=Math.max(0,sessionRemainingSeconds),badge=$("dailyTimeBadge");
+ const left=Math.max(0,sessionRemainingSeconds),label=dailyLimitMinutes>0?"Còn lại: "+fmtClockSeconds(left):"Không giới hạn";
+ const badge=$("dailyTimeBadge"),playerBadge=$("playerTimeBadge");
  if(badge)badge.textContent=dailyLimitMinutes>0?"Thời gian còn lại: "+fmtClockSeconds(left):"Không giới hạn thời gian";
- if(dailyLimitMinutes>0&&left<=0&&!dailyLocked){dailyLocked=true;if($("playerWrap").classList.contains("show"))closePlayer();$("dailyLock").style.display="flex";}
- const warning=$("dailyWarning");if(warning)warning.style.display=(dailyLimitMinutes>0&&!dailyLocked&&left>0&&left<=300)?"block":"none";
+ if(playerBadge)playerBadge.textContent=label;
+ if(dailyLimitMinutes>0&&!dailyLocked&&left>0&&left<=300&&!warningShown){
+  warningShown=true;const warning=$("dailyWarning");if(warning){warning.style.display="block";clearTimeout(warningTimer);warningTimer=setTimeout(()=>{warning.style.display="none";},3000);}
+ }
+ if(dailyLimitMinutes>0&&left<=0&&!dailyLocked){dailyLocked=true;clearTimeout(warningTimer);$("dailyWarning").style.display="none";if($("playerWrap").classList.contains("show"))closePlayer();$("dailyLock").style.display="flex";}
  if(dailyLocked)$("dailyLockTime").textContent="Đã sử dụng hết "+dailyLimitMinutes+" phút xem đã cài đặt.";
 }
 function tickSessionTimer(){
@@ -353,7 +357,7 @@ $('searchInput').addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===22
 $('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;
 $('settings').onclick=()=>{$('settingsPanel').classList.add("show");if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);};
 $('saveDailyLimit').onclick=async()=>{
- const value=Number($("dailyLimitSelect").value)||0;applyDailyLimit(value);sessionRemainingSeconds=value*60;dailyLocked=false;$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();
+ const value=Number($("dailyLimitSelect").value)||0;applyDailyLimit(value);sessionRemainingSeconds=value*60;dailyLocked=false;warningShown=false;clearTimeout(warningTimer);$("dailyWarning").style.display="none";$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();
  $("dailyLimitStatus").textContent="Đã lưu thời lượng "+(value?value+" phút":"không giới hạn")+".";
  const hid=localStorage.getItem("khtv_household_id");
  if(hid&&db){try{await db.collection("households").doc(hid).collection("settings").doc("tv").set({dailyLimitMinutes:value},{merge:true});$("dailyLimitStatus").textContent+=" Đã đồng bộ với điện thoại.";}catch(e){$("dailyLimitStatus").textContent+=" Chưa đồng bộ được với điện thoại: "+e.message;}}
