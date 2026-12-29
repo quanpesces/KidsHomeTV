@@ -248,12 +248,13 @@ main{padding:8px 10px 24px!important}
 <div class="connect-row"><input aria-label="Địa chỉ IP tivi" id="tvip" inputmode="decimal" placeholder="IP tivi (ví dụ 192.168.1.25)"/><button class="primary" onclick="connectTV()">Kết nối</button></div>
 
 <div class="status" id="connectionStatus">Chưa kết nối</div>
-<div style="margin-top:16px;padding:16px;background:#f1f4ff;border:1px solid #d8e0ff;border-radius:16px">
-<strong style="display:block;color:#203b8b;margin-bottom:6px">🔐 Nhập mã từ TV</strong>
-<p class="sub" style="margin:0 0 10px">Mở Cài đặt trên TV để lấy mã 6 số. Nhập mã tại đây để mở quyền cài đặt phụ huynh trên TV.</p>
+<div id="tvCodeBox" style="display:none;margin-top:16px;padding:16px;background:#f1f4ff;border:1px solid #d8e0ff;border-radius:16px">
+<strong style="display:block;color:#203b8b;margin-bottom:6px">🔐 Xác nhận mã từ TV</strong>
+<p class="sub" id="tvCodeHelp" style="margin:0 0 10px">Nhập mã 6 số hiển thị trên TV để ghép nối lần đầu.</p>
 <div class="connect-row"><input id="tvPairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Nhập mã 6 số"/><button class="primary" id="tvCodeSubmit" type="button">Xác nhận</button></div>
 <div class="status" id="tvCodeStatus" aria-live="polite">Chưa nhập mã.</div>
 </div>
+<button id="phoneDisconnectTV" type="button" style="display:none;width:100%;margin-top:12px;border:1px solid #d84b5b;border-radius:12px;padding:12px;background:#fff0f1;color:#a51f32;font-weight:800">Ngắt kết nối TV</button>
 </section>
 <section class="panel hidden" id="remotePanel">
 <div class="panel-title"><div class="mini-icon">🎮</div><div>Điều khiển tivi</div></div>
@@ -339,8 +340,49 @@ async function submitTVCode(){
   if(localStorage.getItem('khtv_household_id'))await approveTVAction(code);
   else await completeTVPairingByCode(code);
   status.textContent='Thao tác thành công.';input.value='';
+  refreshPhonePairingUI();
  }catch(e){status.textContent=e.message||String(e);}
 }
+function refreshPhonePairingUI(){
+ const paired=!!localStorage.getItem('khtv_household_id');
+ const box=document.getElementById('tvCodeBox'),btn=document.getElementById('phoneDisconnectTV');
+ if(box&&!paired)box.style.display='block';
+ if(btn)btn.style.display=paired?'block':'none';
+ const remote=document.getElementById('remotePanel');
+ if(remote)remote.classList.toggle('hidden',!paired);
+ const status=document.getElementById('connectionStatus');
+ if(status)status.textContent=paired?'Đã kết nối với Kids Home TV':'Chưa kết nối';
+ if(paired)watchTVAuthorizationRequests();
+}
+async function disconnectTVFromPhone(){
+ const householdId=localStorage.getItem('khtv_household_id');
+ if(!householdId)return;
+ if(!confirm('Ngắt kết nối điện thoại khỏi TV này? Bạn sẽ cần ghép nối lại bằng mã mới.'))return;
+ try{
+  const {db}=await ensurePhoneFirebase();
+  await db.collection('households').doc(householdId).collection('settings').doc('tv').set({paired:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  localStorage.removeItem('khtv_household_id');localStorage.removeItem('khtv_auth_until');
+  if(tvAuthorizationUnsubscribe){tvAuthorizationUnsubscribe();tvAuthorizationUnsubscribe=null;}
+  refreshPhonePairingUI();
+  document.getElementById('tvCodeStatus').textContent='Đã ngắt kết nối. Hãy nhập mã mới trên TV để ghép nối lại.';
+  toast('Đã ngắt kết nối TV.');
+ }catch(e){toast('Không ngắt được kết nối: '+(e.message||e));}
+}
+let tvAuthorizationUnsubscribe=null;
+async function watchTVAuthorizationRequests(){
+ try{
+  const {db,uid}=await ensurePhoneFirebase();
+  if(tvAuthorizationUnsubscribe)tvAuthorizationUnsubscribe();
+  tvAuthorizationUnsubscribe=db.collection('tv_authorizations').where('householdId','==',uid).where('status','==','waiting').onSnapshot(snap=>{
+   const box=document.getElementById('tvCodeBox');
+   if(!box||!localStorage.getItem('khtv_household_id'))return;
+   const pending=snap.docs.some(doc=>{const d=doc.data()||{};return ['settings','unlock'].includes(d.purpose)&&d.expiresAt&&d.expiresAt.toDate().getTime()>Date.now();});
+   box.style.display=pending?'block':'none';
+   if(pending)document.getElementById('tvCodeHelp').textContent='TV đang yêu cầu xác nhận phụ huynh. Nhập mã 6 số hiển thị trên TV.';
+  },e=>console.warn('TV authorization listener:',e));
+ }catch(e){console.warn('Không theo dõi được yêu cầu xác nhận TV:',e);}
+}
+document.getElementById('phoneDisconnectTV')?.addEventListener('click',disconnectTVFromPhone);
 document.getElementById('tvCodeSubmit')?.addEventListener('click',submitTVCode);
 document.getElementById('tvPairCode')?.addEventListener('keydown',e=>{if(e.key==='Enter')submitTVCode();});
 document.getElementById('qrScanButton')?.addEventListener('click',()=>{
