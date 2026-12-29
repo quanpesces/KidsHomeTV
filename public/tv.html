@@ -115,6 +115,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 <footer><div class="safe"><span class="shield"></span><b>Kids Home TV</b> · <span class="green">Chế độ trẻ em</span>　│　An toàn　•　Bổ ích　•　Vui vẻ</div><div><span id="dailyTimeBadge">Thời gian hôm nay: --:--</span>　·　Cùng bé khám phá thế giới!</div></footer>
 </div>
 
+<div id="dailyWarning" style="display:none;position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);z-index:150;background:#7a4b00;color:#fff;padding:16px 28px;border:2px solid #ffe44d;border-radius:16px;font-size:clamp(18px,2vw,28px);font-weight:900;box-shadow:0 8px 30px #0008">⏰ Bé còn 5 phút xem hôm nay</div>
 <div id="dailyLock" style="display:none;position:fixed;inset:0;z-index:200;background:#07111d;align-items:center;justify-content:center;text-align:center;padding:5vw"><div style="max-width:760px"><div style="font-size:clamp(48px,8vw,100px);margin-bottom:20px">⏰</div><h1 style="font-size:clamp(30px,4vw,54px);margin:0 0 18px">Hôm nay bé đã hết thời gian xem TV</h1><p style="font-size:clamp(18px,2vw,28px);color:#c4d0df;line-height:1.5">Kids Home TV sẽ mở lại vào ngày mai. Bé hãy nghỉ ngơi và quay lại sau nhé!</p><div id="dailyLockTime" style="font-size:clamp(18px,1.8vw,25px);color:#ffe44d;font-weight:800;margin-top:24px"></div></div></div>
 <div id="screen">
   <div class="screenhead"><span id="screenTitle">Tìm kiếm YouTube</span><button class="close" id="screenClose">Đóng ✕</button></div>
@@ -152,6 +153,7 @@ function updateDailyTimerUI(){
  const left=Math.max(0,dailyLimitMinutes*60-dailyUsageSeconds), badge=$("dailyTimeBadge");
  if(badge)badge.textContent=dailyLimitMinutes>0?"Còn lại hôm nay: "+fmtClockSeconds(left):"Không giới hạn thời gian";
  if(dailyLimitMinutes>0&&dailyUsageSeconds>=dailyLimitMinutes*60&&!dailyLocked){dailyLocked=true;if($("playerWrap").classList.contains("show"))closePlayer();$("dailyLock").style.display="flex";}
+ const warning=$("dailyWarning");if(warning)warning.style.display=(dailyLimitMinutes>0&&!dailyLocked&&left>0&&left<=300)?"block":"none";
  if(dailyLocked)$("dailyLockTime").textContent="Thời gian xem hôm nay: "+fmtClockSeconds(dailyUsageSeconds);
 }
 function tickDailyUsage(){
