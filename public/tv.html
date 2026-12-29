@@ -353,7 +353,7 @@ $('searchInput').addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===22
 $('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;
 $('settings').onclick=()=>{$('settingsPanel').classList.add("show");if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);};
 $('saveDailyLimit').onclick=async()=>{
- const value=Number($("dailyLimitSelect").value)||0;applyDailyLimit(value);
+ const value=Number($("dailyLimitSelect").value)||0;applyDailyLimit(value);sessionRemainingSeconds=value*60;dailyLocked=false;$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();
  $("dailyLimitStatus").textContent="Đã lưu thời lượng "+(value?value+" phút":"không giới hạn")+".";
  const hid=localStorage.getItem("khtv_household_id");
  if(hid&&db){try{await db.collection("households").doc(hid).collection("settings").doc("tv").set({dailyLimitMinutes:value},{merge:true});$("dailyLimitStatus").textContent+=" Đã đồng bộ với điện thoại.";}catch(e){$("dailyLimitStatus").textContent+=" Chưa đồng bộ được với điện thoại: "+e.message;}}
