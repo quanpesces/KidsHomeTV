@@ -23,7 +23,7 @@ header{height:10vh;min-height:68px;display:flex;align-items:center;gap:2vw;flex-
 .navbtn{padding:1.3vh 1.4vw;border-radius:3vw;background:#1c2a3e;color:#f2f5fb;font-weight:700;font-size:clamp(13px,1.35vw,21px);white-space:nowrap}
 .navbtn.active,.navbtn:focus{background:#f5f7fb;color:#0d1725;outline:3px solid #8fc8ff}
 .topright{display:flex;align-items:center;gap:1.4vw;font-size:clamp(16px,1.7vw,25px);white-space:nowrap}
-#clock{font-weight:800}#settings{font-size:clamp(16px,1.45vw,22px);font-weight:800;padding:10px 14px;border-radius:12px;background:#1c2a3e;border:1px solid #45617f;white-space:nowrap}
+#clock{font-weight:800}.account-badge{max-width:24vw;overflow:hidden;text-overflow:ellipsis;color:#8ff0a1;font-size:clamp(12px,1.1vw,17px);font-weight:800}#settings{font-size:clamp(16px,1.45vw,22px);font-weight:800;padding:10px 14px;border-radius:12px;background:#1c2a3e;border:1px solid #45617f;white-space:nowrap}
 .main{display:flex;gap:1.2vw;min-height:0;flex:1}
 aside{display:none}
 .sidebtn{height:11vh;min-height:66px;border-radius:14px;background:transparent;color:#c5d0e0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:clamp(12px,1.1vw,17px)}
@@ -89,7 +89,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
     <button class="navbtn active" data-category="Trang chủ">Trang chủ</button>
     <button class="navbtn" id="parentMenu">Phụ huynh</button>
   </nav>
-  <div class="topright"><span><b id="clock">--:--</b></span><button id="settings" aria-label="Cài đặt" title="Cài đặt">⚙ Cài đặt</button></div>
+  <div class="topright"><span><b id="clock">--:--</b></span><span id="googleAccountBadge" class="account-badge hidden"></span><button id="settings" aria-label="Cài đặt" title="Cài đặt">⚙ Cài đặt</button></div>
 </header>
 <div class="inline-search">
   
@@ -122,7 +122,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 </div>
 <div id="playerWrap"><div id="player"></div><div id="youtubeCornerShield" aria-hidden="true"></div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
 <div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại với TV</h2><p>Dùng điện thoại quét mã QR để liên kết thiết bị và đồng bộ cài đặt phụ huynh. Mã có hiệu lực trong 3 phút.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><p class="pair-note">Lưu ý: Đây là ghép đôi Kids Home TV, không phải đăng nhập tài khoản Google/YouTube và không kích hoạt YouTube Premium.</p><button class="action" id="pairClose">Đóng</button></div></div>
-<div id="googleLoginPanel"><div class="dialog"><h2>Đăng nhập Google</h2><p>Quét mã QR bằng điện thoại hoặc mở địa chỉ xác nhận, sau đó nhập mã hiển thị bên dưới.</p><div id="googleQr" style="background:white;padding:14px;width:190px;height:190px;margin:18px auto"></div><div class="code" id="googleUserCode">--------</div><p id="googleLoginStatus">Đang tạo mã đăng nhập…</p><p class="pair-note">Đăng nhập này xác nhận tài khoản Google trong Kids Home TV. Không đăng nhập phiên YouTube chính thức và không kích hoạt YouTube Premium.</p><button class="close" id="googleLoginClose">Đóng</button></div></div><div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần điền Firebase project config và ghép đôi với ứng dụng điện thoại.</p><button class="action" id="showGoogleLogin">Đăng nhập Google</button> <button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
+<div id="googleLoginPanel"><div class="dialog"><h2>Đăng nhập Google</h2><p>Quét mã QR bằng điện thoại hoặc mở địa chỉ xác nhận, sau đó nhập mã hiển thị bên dưới.</p><div id="googleQr" style="background:white;padding:14px;width:190px;height:190px;margin:18px auto"></div><div class="code" id="googleUserCode">--------</div><p id="googleLoginStatus">Đang tạo mã đăng nhập…</p><p class="pair-note">Đăng nhập này xác nhận tài khoản Google trong Kids Home TV. Không đăng nhập phiên YouTube chính thức và không kích hoạt YouTube Premium.</p><button class="close" id="googleLoginClose">Đóng</button></div></div><div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần điền Firebase project config và ghép đôi với ứng dụng điện thoại.</p><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><button class="action" id="showGoogleLogin">Đăng nhập Google</button> <button class="action" id="showPair">Hiển thị mã QR ghép đôi</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -147,12 +147,29 @@ function closeScreen(){$('screen').classList.remove('show');}
 function showPair(){$('pairPanel').classList.add('show');$('settingsPanel').classList.remove('show');createPairing();}
 const GOOGLE_LOGIN_WORKER = "https://kids-home-tv-login.sparkling-credit-3cbe.workers.dev";
 let googlePollTimer=null, googleDeviceCode=null, googleLoginExpires=0, googlePollInterval=5;
+function updateGoogleAccountUI(){
+  const email=localStorage.getItem("khtv_google_email")||"";
+  const loggedIn=!!email;
+  $("googleAccountBadge").textContent=loggedIn?("Đã đăng nhập: "+email):"";
+  $("googleAccountBadge").classList.toggle("hidden",!loggedIn);
+  $("googleAccountBox").classList.toggle("hidden",!loggedIn);
+  $("googleAccountText").textContent=loggedIn?("Tài khoản Google: "+email):"";
+  $("showGoogleLogin").classList.toggle("hidden",loggedIn);
+}
+function logoutGoogleAccount(){
+  localStorage.removeItem("khtv_google_email");
+  updateGoogleAccountUI();
+  closeGoogleLogin();
+  $("settingsPanel").classList.add("show");
+}
+updateGoogleAccountUI();
 function closeGoogleLogin(){
   if(googlePollTimer){clearTimeout(googlePollTimer);googlePollTimer=null;}
   googleDeviceCode=null;
   $('googleLoginPanel').classList.remove('show');
 }
 async function startGoogleLogin(){
+  if(localStorage.getItem("khtv_google_email")){updateGoogleAccountUI();$("settingsPanel").classList.add("show");return;}
   closeGoogleLogin();
   $('settingsPanel').classList.remove('show');
   $('googleLoginPanel').classList.add('show');
@@ -196,7 +213,10 @@ async function pollGoogleLogin(){
     const profileResponse=await fetch("https://openidconnect.googleapis.com/v1/userinfo",{headers:{Authorization:"Bearer "+d.access_token}});
     const profile=await profileResponse.json();
     if(!profileResponse.ok)throw new Error("Không lấy được thông tin tài khoản Google");
-    $('googleLoginStatus').innerHTML='<span class="status">Đăng nhập Google thành công: '+safeText(profile.email||"Tài khoản Google")+'. Đang trở về trang chủ…</span>';
+    const accountEmail=profile.email||"Tài khoản Google";
+    localStorage.setItem("khtv_google_email",accountEmail);
+    updateGoogleAccountUI();
+    $('googleLoginStatus').innerHTML='<span class="status">Đăng nhập thành công. Đang trở về trang chủ…</span>';
     googleDeviceCode=null;
     setTimeout(()=>{closeGoogleLogin();$('settingsPanel').classList.remove("show");},1800);
     return;
@@ -307,7 +327,7 @@ $('parentMenu').onclick=showPair;
 $('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;
 $('settings').onclick=()=>$('settingsPanel').classList.add("show");
 $('settingsClose').onclick=()=>$('settingsPanel').classList.remove("show");
-$('showPair').onclick=showPair;$('pairClose').onclick=closePair;$('showGoogleLogin').onclick=startGoogleLogin;$('googleLoginClose').onclick=closeGoogleLogin;
+$('showPair').onclick=showPair;$('pairClose').onclick=closePair;$('showGoogleLogin').onclick=startGoogleLogin;$('googleLoginClose').onclick=closeGoogleLogin;$('googleLogout').onclick=logoutGoogleAccount;
 $('heroPlay').onclick=()=>{openScreen("Video nổi bật");$('searchInput').value="video thiếu nhi vui nhộn";searchYouTube($('searchInput').value);};
 document.querySelectorAll(".navbtn[data-category]").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".navbtn").forEach(x=>x.classList.remove("active"));b.classList.add("active");
