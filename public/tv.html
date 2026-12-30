@@ -527,11 +527,26 @@ async function requestParentApproval(purpose){
   if(parentAuthListener){parentAuthListener();parentAuthListener=null;}
   parentAuthListener=ref.onSnapshot(s=>{
    if(!s.exists)return;const d=s.data()||{};
-   if(d.status==="approved"&&d.approvedBy===householdId){
-    parentAuthCurrentRef=null;
-    closeParentApproval();
-    if(purpose==="settings"){$("settingsPanel").classList.add("show");if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);}
-    else{dailyLocked=false;sessionRemainingSeconds=dailyLimitMinutes*60;warningShown=false;$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();}
+   if(d.status==="approved"&&d.approvedBy){
+    // The phone may have recovered from a lost anonymous Firebase session and now owns a new household ID.
+    const approvedUid=d.approvedBy;
+    const finishApproval=()=>{
+     parentAuthCurrentRef=null;
+     closeParentApproval();
+     if(purpose==="settings"){$("settingsPanel").classList.add("show");if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);}
+     else{dailyLocked=false;sessionRemainingSeconds=dailyLimitMinutes*60;warningShown=false;$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();}
+    };
+    if(approvedUid===householdId){finishApproval();}
+    else{
+     db.collection("households").doc(approvedUid).get({source:"server"}).then(h=>{
+      const hd=h.exists?(h.data()||{}):{};
+      if(h.exists&&hd.tvId===tvId&&hd.tvUid===firebaseAuth.currentUser.uid){
+       localStorage.setItem("khtv_household_id",approvedUid);
+       listenHousehold(approvedUid);
+       finishApproval();
+      }else $("parentAuthStatus").textContent="Không thể khôi phục ghép đôi: thông tin TV không khớp.";
+     }).catch(e=>$("parentAuthStatus").textContent="Lỗi khôi phục ghép đôi: "+e.message);
+    }
    }else if(d.status==="expired")$("parentAuthStatus").textContent="Mã đã hết hạn. Hãy tạo mã mới.";
   },e=>{$("parentAuthStatus").textContent="Lỗi xác nhận: "+e.message;});
   parentAuthTimeout=setTimeout(()=>{$("parentAuthStatus").textContent="Mã đã hết hạn. Hãy đóng và thử lại.";if(parentAuthListener){parentAuthListener();parentAuthListener=null;}},180000);
