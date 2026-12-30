@@ -1,0 +1,19 @@
+{
+  "name": "Kids Home TV",
+  "short_name": "Kids Home TV",
+  "description": "Ứng dụng quản lý và xem nội dung thiếu nhi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eaf6ff",
+  "theme_color": "#b9e6ff",
+  "icons": [
+    {
+      "src": "/icons/kids-home-tv.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
