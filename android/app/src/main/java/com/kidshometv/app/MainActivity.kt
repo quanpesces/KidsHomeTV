@@ -33,6 +33,8 @@ class MainActivity : Activity() {
             allowContentAccess = false
             javaScriptCanOpenWindowsAutomatically = true
             setSupportMultipleWindows(false)
+            // Always request the current hosted app instead of briefly restoring an old WebView page.
+            cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         }
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
@@ -51,18 +53,13 @@ class MainActivity : Activity() {
             }
         }
         setContentView(webView)
-        if (savedInstanceState == null) webView.loadUrl(homeUrl)
-        else webView.restoreState(savedInstanceState)
+        // Do not restore the previous WebView snapshot; it can show the old interface at launch.
+        webView.loadUrl(homeUrl)
     }
 
     private fun WebView.set背景() {
         setBackgroundColor(android.graphics.Color.rgb(234, 246, 255))
         overScrollMode = View.OVER_SCROLL_NEVER
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        webView.saveState(outState)
-        super.onSaveInstanceState(outState)
     }
 
     @Deprecated("Deprecated in Android API")
