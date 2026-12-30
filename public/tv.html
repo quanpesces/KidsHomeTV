@@ -649,13 +649,15 @@ function listenHousehold(householdId){
    if(remoteToken!==localStorage.getItem("khtv_last_remote_video_token")){
     localStorage.setItem("khtv_last_remote_video_token",remoteToken);
     if(d.remoteVideo.action==="play"&&/^[A-Za-z0-9_-]{11}$/.test(d.remoteVideo.videoId||"")){
-     if(!dailyLocked){
-      const videoId=d.remoteVideo.videoId;
-      $("playerWrap").classList.add("show");
-      $("player").innerHTML='<iframe width="100%" height="100%" src="https://www.youtube.com/embed/'+encodeURIComponent(videoId)+'?autoplay=1&rel=0&controls=1&playsinline=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-      console.info("Kids Home TV: nhận lệnh phát video",videoId);
+     const videoId=d.remoteVideo.videoId;
+     const statusRef=db.collection("households").doc(householdId).collection("settings").doc("tv");
+     if(dailyLocked){
+      statusRef.set({remoteVideoStatus:{requestId:remoteToken,status:"blocked",message:"TV đã hết thời gian xem.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được trạng thái TV:",e));
      }else{
-      console.warn("Kids Home TV: TV đang bị khóa, không phát video.");
+      $("playerWrap").classList.add("show");
+      $("player").innerHTML='<iframe id="remoteVideoFrame" width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(videoId)+'?autoplay=1&rel=0&controls=1&playsinline=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+      statusRef.set({remoteVideoStatus:{requestId:remoteToken,status:"received",message:"TV đã nhận lệnh và mở trình phát.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được trạng thái TV:",e));
+      console.info("Kids Home TV: nhận lệnh phát video",videoId);
      }
     }else if(d.remoteVideo.action==="stop"){closePlayer();}
    }
