@@ -397,10 +397,19 @@ async function submitTVCode(){
  const input=document.getElementById('tvPairCode'),status=document.getElementById('tvCodeStatus'),code=(input?.value||'').trim();
  status.textContent='Đang kiểm tra mã…';
  try{
+  if(!/^\\d{6}$/.test(code))throw new Error('Vui lòng nhập mã gồm đúng 6 chữ số.');
   const {db}=await ensurePhoneFirebase();
-  const authSnap=await db.collection('tv_authorizations').doc(code).get({source:'server'});
-  if(authSnap.exists)await approveTVAction(code);
-  else await completeTVPairingByCode(code);
+  // Mã ghép đôi được ưu tiên nếu đang chờ; mã xác nhận cài đặt chỉ dùng khi không có yêu cầu ghép đôi hợp lệ.
+  const pairSnap=await db.collection('tv_pairings').doc(code).get({source:'server'});
+  const pairData=pairSnap.exists?(pairSnap.data()||{}):{};
+  const pairExpiry=pairData.expiresAt&&pairData.expiresAt.toDate?pairData.expiresAt.toDate().getTime():0;
+  if(pairSnap.exists&&pairData.status==='waiting'&&pairExpiry>Date.now()){
+   await completeTVPairingByCode(code);
+  }else{
+   const authSnap=await db.collection('tv_authorizations').doc(code).get({source:'server'});
+   if(authSnap.exists)await approveTVAction(code);
+   else await completeTVPairingByCode(code);
+  }
   status.textContent='Thao tác thành công.';input.value='';
   refreshPhonePairingUI();
  }catch(e){status.textContent=e.message||String(e);}
