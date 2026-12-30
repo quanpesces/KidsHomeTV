@@ -332,7 +332,7 @@ main{padding:8px 10px 24px!important}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="/firebase-config.js?v=20261230"></script>
+<script src="/firebase-config.js?v=20261231"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 function toast(msg){let old=document.getElementById('toast');if(old)old.remove();let d=document.createElement('div');d.id='toast';d.textContent=msg;d.style.cssText='position:fixed;left:16px;right:16px;bottom:90px;background:#101b4d;color:white;padding:14px 16px;border-radius:15px;z-index:20;box-shadow:0 5px 20px #0003;font-size:14px';document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
@@ -350,15 +350,16 @@ async function approveTVAction(authId){
  if(!/^\d{6}$/.test(String(authId||"")))throw new Error("Vui lòng nhập mã xác nhận gồm 6 chữ số.");
  const {db,uid}=await ensurePhoneFirebase();
  const remembered=localStorage.getItem('khtv_household_id');
- if(!remembered||remembered!==uid)throw new Error('Điện thoại chưa ghép đôi với TV này.');
- const ref=db.collection('tv_authorizations').doc(authId),snap=await ref.get();
+ const ref=db.collection('tv_authorizations').doc(authId),snap=await ref.get({source:'server'});
  if(!snap.exists)throw new Error('Không tìm thấy mã xác nhận. Kiểm tra mã trên TV.');
  const d=snap.data()||{},expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
- if(d.code!==authId||d.status!=='waiting'||d.householdId!==uid||!['settings','unlock'].includes(d.purpose)||!d.tvId||expires<=Date.now())throw new Error('Mã đã hết hạn hoặc đã được sử dụng. Hãy lấy mã mới trên TV.');
+ if(d.code!==authId||d.status!=='waiting'||d.householdId!==uid||!['settings','unlock'].includes(d.purpose)||!d.tvId||expires<=Date.now())throw new Error('Mã đã hết hạn, không thuộc điện thoại này hoặc đã được sử dụng. Hãy lấy mã mới trên TV.');
+ if(remembered&&remembered!==uid)throw new Error('Điện thoại đang ghép với tài khoản khác.');
  await ref.update({status:'approved',approvedBy:uid,approvedAt:firebase.firestore.FieldValue.serverTimestamp()});
  const done=await ref.get(),final=done.data()||{};
  if(final.status!=='approved'||final.approvedBy!==uid)throw new Error('TV chưa nhận được xác nhận. Hãy thử lại.');
  localStorage.setItem('khtv_auth_until',String(Date.now()+180000));
+ localStorage.setItem('khtv_household_id',uid);
  const codeBox=document.getElementById('tvCodeBox');if(codeBox)codeBox.style.display='none';
  const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';
  document.getElementById('tvCodeStatus').textContent='Đã xác nhận thành công.';
@@ -387,7 +388,9 @@ async function submitTVCode(){
  const input=document.getElementById('tvPairCode'),status=document.getElementById('tvCodeStatus'),code=(input?.value||'').trim();
  status.textContent='Đang kiểm tra mã…';
  try{
-  if(localStorage.getItem('khtv_household_id'))await approveTVAction(code);
+  const {db}=await ensurePhoneFirebase();
+  const authSnap=await db.collection('tv_authorizations').doc(code).get({source:'server'});
+  if(authSnap.exists)await approveTVAction(code);
   else await completeTVPairingByCode(code);
   status.textContent='Thao tác thành công.';input.value='';
   refreshPhonePairingUI();
