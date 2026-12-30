@@ -173,7 +173,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 <script>
 /* Firebase Web configuration is loaded from /firebase-config.js.
    YouTube search uses the separate YouTube API configuration. */
-const MIN_VIDEO_SECONDS = 180; // Lọc thận trọng video ngắn; có thể loại nhầm video thường dưới 3 phút.
+// Chỉ loại YouTube Shorts; video thường ngắn dưới 3 phút vẫn được phát.
 const $ = id => document.getElementById(id);
 let favorites = JSON.parse(localStorage.getItem("khtv_favorites")||"[]");
 let currentItems=[], player=null, db=null, firebaseAuth=null, firebaseReady=null, pairCode="", pairListener=null, householdListener=null, tvId=localStorage.getItem("khtv_tv_id")||("tv_"+Math.random().toString(36).slice(2,11));
@@ -350,7 +350,8 @@ function durationSeconds(d){const m=String(d||"").match(/PT(?:(\d+)H)?(?:(\d+)M)
 function fmtDuration(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 function isShort(item){
   const url=String(item.url||"");
-  return /youtube\.com\/shorts\//i.test(url) || item.durationSeconds<MIN_VIDEO_SECONDS;
+  const title=String(item.title||"");
+  return /youtube\.com\/shorts\//i.test(url) || /(^|\\s)#shorts?(\\b|$)/i.test(title);
 }
 async function searchYouTube(query){
   const q=String(query||"").trim();
@@ -379,7 +380,7 @@ async function searchYouTube(query){
       const seconds=durationSeconds(v.contentDetails?.duration);
       const thumbs=v.snippet?.thumbnails||{};
       return {id:v.id,title:v.snippet?.title||"Video YouTube",channel:v.snippet?.channelTitle||"",thumb:(thumbs.high||thumbs.medium||thumbs.default||{}).url||"",durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
-    }).filter(v=>v.durationSeconds>=MIN_VIDEO_SECONDS && v.thumb);
+    }).filter(v=>v.thumb && !isShort(v));
     renderResults();
   }catch(err){
     console.error(err);
@@ -387,7 +388,7 @@ async function searchYouTube(query){
   }
 }
 function renderResults(){
-  $('results').innerHTML=currentItems.length?currentItems.map((v,i)=>`<button class="result" data-index="${i}"><img src="${v.thumb}"><b>${safeText(v.title)}</b><small>${safeText(v.channel)} · ${fmtDuration(v.durationSeconds)}</small></button>`).join(""):"<p>Không có kết quả phù hợp. Shorts và video ngắn đã bị lọc.</p>";
+  $('results').innerHTML=currentItems.length?currentItems.map((v,i)=>`<button class="result" data-index="${i}"><img src="${v.thumb}"><b>${safeText(v.title)}</b><small>${safeText(v.channel)} · ${fmtDuration(v.durationSeconds)}</small></button>`).join(""):"<p>Không có kết quả phù hợp. Chỉ YouTube Shorts bị lọc; video thường mọi độ dài đều được hiển thị.</p>";
   $('results').querySelectorAll(".result").forEach(b=>b.addEventListener("click",()=>playItem(currentItems[+b.dataset.index])));
 }
 
@@ -435,7 +436,7 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
         homeVideoSeen.add(v.id);
         const thumbs=v.snippet?.thumbnails||{};
         const seconds=durationSeconds(v.contentDetails?.duration);
-        if(seconds<MIN_VIDEO_SECONDS)continue;
+        if(/(^|\\s)#shorts?(\\b|$)/i.test(v.snippet?.title||""))continue;
         const item={id:v.id,title:v.snippet?.title||"Video thiếu nhi",channel:v.snippet?.channelTitle||"",thumb:(thumbs.high||thumbs.medium||thumbs.default||{}).url||"",durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
         if(!item.thumb)continue;
         const button=document.createElement("button");
