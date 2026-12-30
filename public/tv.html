@@ -643,6 +643,15 @@ function listenHousehold(householdId){
    if($("dailyLock"))$("dailyLock").style.display="flex";
    localStorage.setItem(forceLockKey,forceLockToken);persistDailyTimer();updateDailyTimerUI();
   }
+  if(d.remoteVideo&&d.remoteVideo.updatedAt){
+   const remoteToken=String(d.remoteVideo.updatedAt);
+   if(remoteToken!==localStorage.getItem("khtv_last_remote_video_token")){
+    localStorage.setItem("khtv_last_remote_video_token",remoteToken);
+    if(d.remoteVideo.action==="play"&&d.remoteVideo.videoId){
+     playItem({id:d.remoteVideo.videoId,title:d.remoteVideo.title||"Video từ điện thoại",durationSeconds:61,url:"https://www.youtube.com/watch?v="+d.remoteVideo.videoId});
+    }else if(d.remoteVideo.action==="stop"){closePlayer();}
+   }
+  }
   if(Array.isArray(d.favorites)){favorites=d.favorites;localStorage.setItem("khtv_favorites",JSON.stringify(favorites));}
  },e=>console.warn("Household sync:",e));
 }
