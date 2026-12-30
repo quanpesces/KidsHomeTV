@@ -324,7 +324,14 @@ main{padding:8px 10px 24px!important}
  <div class="panel-title">🔎 Tìm video phát trên TV</div>
  <p class="sub">Tìm video YouTube phù hợp cho trẻ em, sau đó gửi phát trên TV đã ghép nối.</p>
  <div style="display:flex;gap:8px"><input id="phoneVideoQuery" type="search" placeholder="Nhập tên video..." style="min-width:0;flex:1;padding:12px;border:1px solid #d5d9ec;border-radius:12px;font-size:16px"><button class="primary" id="phoneVideoSearchBtn" type="button">Tìm</button></div>
+ <div id="phoneTVNow" style="margin:12px 0;padding:12px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc">
+  <b style="display:block;margin-bottom:6px">📺 TV đang xem</b><div id="phoneTVNowContent" style="font-size:13px;color:#475467">Đang kết nối trạng thái TV…</div>
+ </div>
+ <div style="margin:12px 0">
+  <b style="display:block;margin-bottom:6px">🕘 Lịch sử xem gần đây</b><div id="phoneTVHistory" style="display:grid;gap:7px;font-size:13px;color:#667085">Chưa có lịch sử xem.</div>
+ </div>
  <div id="phoneVideoStatus" class="status" style="margin:10px 0"></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><b>Kết quả tìm kiếm</b><button id="phoneVideoToggleResults" type="button" class="secondary" style="padding:6px 10px">Thu gọn</button></div>
  <div id="phoneVideoResults" style="display:grid;gap:10px"></div>
  <button class="secondary" id="phoneVideoStopBtn" type="button" style="width:100%;margin-top:12px">Dừng video trên TV</button>
  </section>
@@ -546,6 +553,26 @@ function sendCommand(cmd){toast('Lệnh '+cmd+' đang ở chế độ minh họa
 // Không lọc theo thời lượng; chỉ loại video được gắn nhãn Shorts.
 function phoneDurationSeconds(d){const m=String(d||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m?(+(m[1]||0)*3600+ +(m[2]||0)*60+ +(m[3]||0)):0;}
 function phoneEscape(s){return String(s||'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderPhoneTVState(data){
+ const nowBox=document.getElementById('phoneTVNowContent'),historyBox=document.getElementById('phoneTVHistory');
+ if(!nowBox||!historyBox)return;
+ const current=data.tvCurrentVideo;
+ if(current&&current.videoId&&current.playing){
+  nowBox.innerHTML='<div style="display:flex;gap:9px;align-items:center"><img src="'+phoneEscape(current.thumbnail||'')+'" style="width:100px;aspect-ratio:16/9;object-fit:cover;border-radius:8px"><div style="min-width:0"><b>'+phoneEscape(current.title||'Đang phát video')+'</b><div style="color:#16803c;margin-top:4px">● Đang phát trên TV</div></div></div>';
+ }else if(current&&current.title){
+  nowBox.innerHTML='<b>'+phoneEscape(current.title)+'</b><div style="color:#667085;margin-top:4px">Đã dừng phát</div>';
+ }else nowBox.textContent='TV chưa phát video nào.';
+ const list=Array.isArray(data.tvWatchHistory)?data.tvWatchHistory:[];
+ historyBox.innerHTML=list.length?list.slice(0,8).map((v,i)=>'<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #edf0f5"><img src="'+phoneEscape(v.thumbnail||'')+'" style="width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:6px"><div style="min-width:0"><b style="display:block">'+(i+1)+'. '+phoneEscape(v.title||'Video')+'</b><small>'+phoneEscape(v.watchedAt?new Date(v.watchedAt).toLocaleString():'')+'</small></div></div>').join(''):'Chưa có lịch sử xem.';
+}
+function listenPhoneTVState(){
+ const householdId=localStorage.getItem('khtv_household_id');if(!householdId)return;
+ ensurePhoneFirebase().then(({db})=>{
+  const ref=db.collection('households').doc(householdId).collection('settings').doc('tv');
+  if(window.phoneTVStateListener)window.phoneTVStateListener();
+  window.phoneTVStateListener=ref.onSnapshot(s=>{if(s.exists)renderPhoneTVState(s.data()||{});},e=>{const n=document.getElementById('phoneTVNowContent');if(n)n.textContent='Không đọc được trạng thái TV: '+e.message;});
+ }).catch(e=>{const n=document.getElementById('phoneTVNowContent');if(n)n.textContent='Chưa kết nối được TV: '+e.message;});
+}
 async function searchPhoneVideos(){
  const q=document.getElementById('phoneVideoQuery').value.trim(),status=document.getElementById('phoneVideoStatus'),box=document.getElementById('phoneVideoResults');
  const householdId=localStorage.getItem('khtv_household_id');
@@ -576,6 +603,9 @@ async function sendPhoneVideoToTV(videoId,title){
   if(uid!==householdId&&!member.exists)throw new Error('Điện thoại chưa được ghép nối.');
   const requestId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());
   await db.collection('households').doc(householdId).collection('settings').doc('tv').set({remoteVideo:{action:'play',videoId,title:String(title||'Video').slice(0,180),requestedBy:uid,updatedAt:Date.now(),requestId}},{merge:true});
+  const results=document.getElementById('phoneVideoResults'),toggle=document.getElementById('phoneVideoToggleResults');
+  if(results){results.style.display='none';}
+  if(toggle){toggle.textContent='Hiện kết quả';}
   status.textContent='Đã gửi lệnh. Đang chờ TV phản hồi…';
   const tvRef=db.collection('households').doc(householdId).collection('settings').doc('tv');
   const stop=tvRef.onSnapshot(s=>{const ack=s.exists?(s.data()||{}).remoteVideoStatus:null;if(!ack||ack.requestId!==requestId)return;status.textContent=ack.status==='blocked'?'TV đã nhận lệnh nhưng đang khóa: '+(ack.message||''):'TV đã nhận lệnh và mở trình phát. Nếu chưa có hình/tiếng, kiểm tra kết nối Internet của TV.';stop();},e=>{status.textContent='Đã gửi nhưng không nhận được phản hồi từ TV: '+e.message;});
@@ -630,6 +660,9 @@ function setTab(el){document.querySelectorAll('.tabs button').forEach(b=>b.class
  if(searchBtn)searchBtn.addEventListener('click',searchPhoneVideos);
  if(query)query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPhoneVideos();}});
  if(stopBtn)stopBtn.addEventListener('click',stopPhoneVideoOnTV);
+ const toggle=document.getElementById('phoneVideoToggleResults'),results=document.getElementById('phoneVideoResults');
+ if(toggle&&results)toggle.addEventListener('click',()=>{const hidden=results.style.display==='none';results.style.display=hidden?'grid':'none';toggle.textContent=hidden?'Thu gọn':'Hiện kết quả';});
+ listenPhoneTVState();
  const status=document.getElementById('phoneVideoStatus');
  if(status&&!localStorage.getItem('khtv_household_id'))status.textContent='Hãy ghép nối điện thoại với TV trước khi tìm và phát video.';
 })();
