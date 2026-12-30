@@ -564,9 +564,19 @@ function renderPhoneTVState(data){
  }else if(current&&current.title){
   nowBox.innerHTML='<b>'+phoneEscape(current.title)+'</b><div style="color:#667085;margin-top:4px">Đã dừng phát</div>';
  }else nowBox.textContent='TV chưa phát video nào.';
- const list=Array.isArray(data.tvWatchHistory)?data.tvWatchHistory:[];
+ const list=(Array.isArray(data.tvWatchHistory)?data.tvWatchHistory:[]).slice().sort((a,b)=>(Number(b.watchedAt)||0)-(Number(a.watchedAt)||0));
  const count=document.getElementById('phoneTVHistoryCount');if(count)count.textContent=String(list.length);
- historyBox.innerHTML=list.length?list.slice(0,15).map((v,i)=>'<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #edf0f5"><img src="'+phoneEscape(v.thumbnail||'')+'" style="width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:6px"><div style="min-width:0"><b style="display:block">'+(i+1)+'. '+phoneEscape(v.title||'Video')+'</b><small>'+phoneEscape(v.watchedAt?new Date(v.watchedAt).toLocaleString():'')+'</small></div></div>').join(''):'Chưa có lịch sử xem.';
+ const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
+ const today=new Date(),yesterday=new Date(today);yesterday.setDate(today.getDate()-1);
+ const groups={};list.forEach(v=>{const stamp=Number(v.watchedAt)||Date.parse(v.watchedAt)||0;const key=dayKey(stamp||Date.now());(groups[key]||(groups[key]=[])).push(v);});
+ const dayNames=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+ let itemNo=0;
+ historyBox.innerHTML=dayNames.length?dayNames.map(key=>{
+  const [yy,mm,dd]=key.split('-').map(Number),date=new Date(yy,mm-1,dd);
+  const heading=key===dayKey(today)?'Hôm nay':key===dayKey(yesterday)?'Hôm qua':date.toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+  const rows=groups[key].map(v=>{itemNo++;const stamp=Number(v.watchedAt)||Date.parse(v.watchedAt)||0;return '<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #edf0f5"><img src="'+phoneEscape(v.thumbnail||'')+'" style="width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:6px"><div style="min-width:0;flex:1"><b style="display:block">'+itemNo+'. '+phoneEscape(v.title||'Video')+'</b><small>'+phoneEscape(stamp?new Date(stamp).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'')+'</small></div></div>';}).join('');
+  return '<section style="margin:5px 0 12px"><b style="display:block;padding:7px 9px;background:#edf5ff;border-radius:9px;color:#173b70;text-transform:capitalize">'+heading+' <span style="font-weight:500;color:#667085">('+groups[key].length+')</span></b>'+rows+'</section>';
+ }).join(''):'Chưa có lịch sử xem.';
 }
 function listenPhoneTVState(){
  const householdId=localStorage.getItem('khtv_household_id');if(!householdId)return;
