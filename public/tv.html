@@ -649,7 +649,14 @@ function listenHousehold(householdId){
    if(remoteToken!==localStorage.getItem("khtv_last_remote_video_token")){
     localStorage.setItem("khtv_last_remote_video_token",remoteToken);
     if(d.remoteVideo.action==="play"&&/^[A-Za-z0-9_-]{11}$/.test(d.remoteVideo.videoId||"")){
-     if(!dailyLocked)playItem({id:d.remoteVideo.videoId,title:d.remoteVideo.title||"Video từ điện thoại",durationSeconds:0,url:"https://www.youtube.com/watch?v="+d.remoteVideo.videoId});
+     if(!dailyLocked){
+      const videoId=d.remoteVideo.videoId;
+      $("playerWrap").classList.add("show");
+      $("player").innerHTML='<iframe width="100%" height="100%" src="https://www.youtube.com/embed/'+encodeURIComponent(videoId)+'?autoplay=1&rel=0&controls=1&playsinline=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+      console.info("Kids Home TV: nhận lệnh phát video",videoId);
+     }else{
+      console.warn("Kids Home TV: TV đang bị khóa, không phát video.");
+     }
     }else if(d.remoteVideo.action==="stop"){closePlayer();}
    }
   }
