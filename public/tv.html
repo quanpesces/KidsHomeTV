@@ -77,7 +77,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 #pairPanel.show,#settingsPanel.show{display:flex}
 .dialog{background:#14253a;border:1px solid #3b5878;border-radius:22px;padding:32px;max-width:760px;width:80vw;text-align:center}
 .dialog h2{font-size:32px;margin:0 0 12px}.dialog p{color:#c4d0df;font-size:18px;line-height:1.5}
-#qrcode{background:#fff;padding:14px;width:400px;height:400px;box-sizing:border-box;margin:18px auto;display:flex;align-items:center;justify-content:center;overflow:hidden}#qrcode canvas,#qrcode img,#parentAuthQr canvas,#parentAuthQr img{display:block!important;max-width:100%;height:auto;margin:auto}#parentAuthQr{background:#fff;padding:14px;width:400px;height:400px;box-sizing:border-box;margin:20px auto;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px}#parentAuthPanel>div{box-sizing:border-box;max-height:92vh;overflow-y:auto;width:min(560px,92vw)}
+#qrcode{background:#fff;padding:14px;width:400px;height:400px;box-sizing:border-box;margin:18px auto;display:flex;align-items:center;justify-content:center;overflow:hidden}#qrcode canvas,#qrcode img,#parentAuthQr canvas,#parentAuthQr img{display:block!important;max-width:100%;height:auto;margin:auto}#parentAuthQr{background:transparent;padding:22px 30px;width:min(100%,420px);height:auto;min-height:100px;box-sizing:border-box;margin:20px auto;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;border:1px solid #ffffff24}#parentAuthPanel>div{box-sizing:border-box;max-height:92vh;overflow-y:auto;width:min(560px,92vw)}
 .code{font-size:28px;font-weight:900;letter-spacing:5px;color:#ffe44d}.pair-note{max-width:620px;margin:12px auto 0;font-size:14px!important;color:#aebdd0!important;line-height:1.45!important}
 .status{color:#65e68a;font-weight:800}
 .hidden{display:none!important}
@@ -489,12 +489,18 @@ document.addEventListener("keydown",e=>{
     if(n!==i&&els[n]){els[n].focus();e.preventDefault();}
   }
 });
-let parentAuthListener=null,parentAuthTimeout=null;
+let parentAuthListener=null,parentAuthTimeout=null,parentAuthCurrentRef=null;
 function closeParentApproval(){
  if(parentAuthListener){parentAuthListener();parentAuthListener=null;}
- clearTimeout(parentAuthTimeout);$("parentAuthPanel").style.display="none";
+ clearTimeout(parentAuthTimeout);parentAuthTimeout=null;
+ const oldRef=parentAuthCurrentRef;parentAuthCurrentRef=null;
+ if(oldRef)oldRef.get().then(s=>{if(s.exists&&(s.data()||{}).status==="waiting")oldRef.update({status:"cancelled"});}).catch(()=>{});
+ $("parentAuthPanel").style.display="none";
 }
 async function requestParentApproval(purpose){
+ if(parentAuthListener){parentAuthListener();parentAuthListener=null;}
+ clearTimeout(parentAuthTimeout);parentAuthTimeout=null;parentAuthCurrentRef=null;
+ $("parentAuthQr").textContent="";
  $("parentAuthPanel").style.display="flex";
  $("parentAuthTitle").textContent=purpose==="settings"?"Mở Cài đặt phụ huynh":"Xác nhận mở khóa TV";
  $("parentAuthDescription").textContent="Mở ứng dụng Kids Home trên điện thoại đã ghép đôi và nhập mã 6 số. Mã chỉ dùng một lần và hết hạn sau 3 phút.";
@@ -505,6 +511,7 @@ async function requestParentApproval(purpose){
   if(!householdId)throw new Error("Chưa ghép đôi điện thoại phụ huynh. Hãy ghép đôi trước.");
   const authId=randomCode(),expiresAt=firebase.firestore.Timestamp.fromMillis(Date.now()+180000),ref=db.collection("tv_authorizations").doc(authId);
   await ref.set({code:authId,tvId,tvUid:firebaseAuth.currentUser.uid,householdId,purpose,status:"waiting",createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt});
+  parentAuthCurrentRef=ref;
   $("parentAuthQr").textContent=authId;
   $("parentAuthQr").className="code";
   $("parentAuthStatus").textContent="Nhập mã 6 số này trong ứng dụng Kids Home trên điện thoại.";
@@ -512,6 +519,7 @@ async function requestParentApproval(purpose){
   parentAuthListener=ref.onSnapshot(s=>{
    if(!s.exists)return;const d=s.data()||{};
    if(d.status==="approved"&&d.approvedBy===householdId){
+    parentAuthCurrentRef=null;
     closeParentApproval();
     if(purpose==="settings"){$("settingsPanel").classList.add("show");if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);}
     else{dailyLocked=false;sessionRemainingSeconds=dailyLimitMinutes*60;warningShown=false;$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();}
