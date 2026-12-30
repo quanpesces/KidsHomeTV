@@ -465,7 +465,7 @@ async function saveTVTimeLimit(){
   if(uid!==householdId)throw new Error('Tài khoản điện thoại không trùng với tài khoản đã ghép nối. Hãy ghép nối lại.');
   const minutes=Math.max(0,Math.floor(Number(document.getElementById('minutes').value)||0));
   await db.collection('households').doc(householdId).collection('settings').doc('tv').set({
-   paired:true,dailyLimitMinutes:minutes,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+   paired:true,dailyLimitMinutes:minutes,timerResetAt:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   },{merge:true});
   status.textContent='Đã lưu và gửi sang TV: '+(minutes?minutes+' phút mỗi lần mở ứng dụng.':'Không giới hạn thời gian.');
   toast('Đã cập nhật thời gian xem trên TV!');
