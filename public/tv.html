@@ -461,13 +461,28 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
   }finally{homeVideoLoading=false;}
 }
 
-function playItem(v){
-  if(!v||isShort(v)){alert("Nội dung Shorts/video ngắn không được phát trong Kids Home TV.");return;}
-  $('playerWrap').classList.add("show");
-  const id=v.id||new URL(v.url).searchParams.get("v");
-  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+function syncTVCurrentVideo(v,playing){
+ try{
+  const householdId=localStorage.getItem("khtv_household_id");if(!db||!householdId)return;
+  const id=String(v?.id||"");if(!/^[A-Za-z0-9_-]{11}$/.test(id))return;
+  const title=String(v?.title||"Video").slice(0,180);
+  const thumbnail=String(v?.thumb||v?.thumbnail||"").slice(0,1000);
+  const now=Date.now(),ref=db.collection("households").doc(householdId).collection("settings").doc("tv");
+  const current={videoId:id,title,thumbnail,playing:!!playing,updatedAt:now};
+  const update={tvCurrentVideo:current,remoteVideoStatus:{requestId:"tv-local-"+now,status:"received",message:"TV cập nhật trạng thái video.",updatedAt:now}};
+  if(playing){
+   ref.get().then(s=>{const prev=s.exists&&Array.isArray(s.data().tvWatchHistory)?s.data().tvWatchHistory:[];const history=[{videoId:id,title,thumbnail,watchedAt:now},...prev.filter(x=>x.videoId!==id)].slice(0,15);return ref.set({...update,tvWatchHistory:history},{merge:true});}).catch(e=>console.warn("Không đồng bộ được lịch sử xem:",e));
+  }else ref.set(update,{merge:true}).catch(e=>console.warn("Không đồng bộ được trạng thái TV:",e));
+ }catch(e){console.warn("TV playback sync:",e);}
 }
-function closePlayer(){clearTimeout(playerXTimer);$('playerWrap').classList.remove("show");$('playerClose').classList.remove("visible");$('player').innerHTML="";}
+function playItem(v){
+  if(!v||isShort(v)){alert("Nội dung Shorts không được phát trong Kids Home TV.");return;}
+  const id=v.id||new URL(v.url).searchParams.get("v");
+  $('playerWrap').classList.add("show");
+  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+  window.currentTVPlayingVideo={...v,id};syncTVCurrentVideo(window.currentTVPlayingVideo,true);
+}
+function closePlayer(){clearTimeout(playerXTimer);$('playerWrap').classList.remove("show");$('playerClose').classList.remove("visible");$('player').innerHTML="";const current=window.currentTVPlayingVideo;if(current)syncTVCurrentVideo(current,false);window.currentTVPlayingVideo=null;}
 let playerXTimer;
 function showPlayerX(){const wrap=$('playerWrap');if(!wrap.classList.contains("show"))return;const btn=$('playerClose');btn.classList.add("visible");clearTimeout(playerXTimer);playerXTimer=setTimeout(()=>btn.classList.remove("visible"),2200);}
 $('playerWrap').addEventListener("pointermove",showPlayerX,{passive:true});
