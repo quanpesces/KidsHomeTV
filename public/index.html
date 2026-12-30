@@ -377,8 +377,10 @@ async function completeTVPairingByCode(code){
  if(d.code!==code||d.status!=='waiting'||expires<=Date.now())throw new Error('Mã ghép đôi đã hết hạn hoặc đã được sử dụng. Hãy tạo mã mới trên TV.');
  const householdId=d.householdId||uid,householdRef=db.collection('households').doc(householdId);
  if(d.householdId){
-  const existing=await householdRef.get({source:'server'}),hd=existing.data()||{};
-  if(!existing.exists||hd.tvId!==d.tvId||hd.tvUid!==d.tvUid)throw new Error('Mã này không thuộc TV đã ghép nối.');
+  // The short-lived pairing document is the authority for this TV/household.
+  // A new phone is not yet a household member, so reading households/{id}
+  // here would be denied by Firestore rules before the phone can join.
+  if(typeof d.householdId!=='string'||!d.householdId)throw new Error('Mã ghép đôi không hợp lệ.');
  }else{
   await householdRef.set({ownerUid:uid,tvId:d.tvId,tvUid:d.tvUid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   await householdRef.collection('settings').doc('tv').set({paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
