@@ -406,6 +406,7 @@ async function completeTVPairingByCode(code){
  if(finalData.status!=='paired'||finalData.householdId!==householdId||finalData.phoneUid!==uid)throw new Error('TV chưa xác nhận ghép đôi. Hãy thử lại.');
  await householdRef.collection('phones').doc(uid).set({phoneUid:uid,pairCode:code,createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
  localStorage.setItem('khtv_household_id',householdId);
+ listenPhoneTVState();
  const remote=document.getElementById('remotePanel');if(remote)remote.classList.remove('hidden');
  const status=document.getElementById('connectionStatus');if(status)status.textContent='Đã ghép đôi thành công với Kids Home TV.';
  const codeBox=document.getElementById('tvCodeBox');
