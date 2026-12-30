@@ -75,7 +75,7 @@ service cloud.firestore {
      get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
     allow list: if false;
     allow create, update: if isHouseholdMember(householdId) && settingId == 'tv'
-     && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites']);
+     && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites','remoteVideo']);
     allow delete: if false;
    }
   }
