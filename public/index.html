@@ -362,6 +362,7 @@ async function approveTVAction(authId){
  const done=await ref.get(),final=done.data()||{};
  if(final.status!=='approved'||final.approvedBy!==uid)throw new Error('TV chưa nhận được xác nhận. Hãy thử lại.');
  localStorage.setItem('khtv_auth_until',String(Date.now()+180000));
+ localStorage.setItem('khtv_last_auth_approved_at',String(Date.now()));
  localStorage.setItem('khtv_household_id',householdId);
  const codeBox=document.getElementById('tvCodeBox');if(codeBox)codeBox.style.display='none';
  const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';
@@ -455,7 +456,7 @@ async function watchTVAuthorizationRequests(){
   const householdId=localStorage.getItem('khtv_household_id');if(!householdId)return; tvAuthorizationUnsubscribe=db.collection('tv_authorizations').where('householdId','==',householdId).onSnapshot(snap=>{
    const box=document.getElementById('tvCodeBox');
    if(!box||!localStorage.getItem('khtv_household_id'))return;
-   const pending=snap.docs.some(doc=>{const d=doc.data()||{};return d.status==='waiting'&&['settings','unlock'].includes(d.purpose);});
+   const lastApproved=Number(localStorage.getItem('khtv_last_auth_approved_at')||0);const pending=snap.docs.some(doc=>{const d=doc.data()||{};const created=d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0;return d.status==='waiting'&&['settings','unlock'].includes(d.purpose)&&created>lastApproved;});
    box.style.display=pending?'block':'none';
    if(!pending){const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';}
    if(pending){document.getElementById('tvCodeHelp').textContent='TV đang yêu cầu xác nhận phụ huynh để mở Cài đặt. Nhập mã 6 số đang hiển thị trên TV.';box.scrollIntoView({behavior:'smooth',block:'center'});}
