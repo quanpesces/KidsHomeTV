@@ -538,14 +538,10 @@ async function requestParentApproval(purpose){
     };
     if(approvedUid===householdId){finishApproval();}
     else{
-     db.collection("households").doc(approvedUid).get({source:"server"}).then(h=>{
-      const hd=h.exists?(h.data()||{}):{};
-      if(h.exists&&hd.tvId===tvId&&hd.tvUid===firebaseAuth.currentUser.uid){
-       localStorage.setItem("khtv_household_id",approvedUid);
-       listenHousehold(approvedUid);
-       finishApproval();
-      }else $("parentAuthStatus").textContent="Không thể khôi phục ghép đôi: thông tin TV không khớp.";
-     }).catch(e=>$("parentAuthStatus").textContent="Lỗi khôi phục ghép đôi: "+e.message);
+     db.collection("households").doc(householdId).collection("phones").doc(approvedUid).get({source:"server"}).then(p=>{
+      if(p.exists)finishApproval();
+      else $("parentAuthStatus").textContent="Điện thoại này chưa được ghép nối với TV.";
+     }).catch(e=>$("parentAuthStatus").textContent="Lỗi kiểm tra điện thoại: "+e.message);
     }
    }else if(d.status==="expired")$("parentAuthStatus").textContent="Mã đã hết hạn. Hãy tạo mã mới.";
   },e=>{$("parentAuthStatus").textContent="Lỗi xác nhận: "+e.message;});
@@ -575,7 +571,6 @@ async function initFirebase(){
   }
 }
 async function createPairing(){
-  if(localStorage.getItem("khtv_household_id")){ $("pairStatus").textContent="TV này đã ghép nối. Mã chỉ dùng một lần khi thiết lập ban đầu."; return; }
   $('pairCode').textContent="------";$('pairStatus').textContent="Preparing a secure QR code…";$('qrcode').innerHTML="";
   try{
     const ready=await (firebaseReady||Promise.resolve(false));
@@ -585,9 +580,10 @@ async function createPairing(){
     const pairToken=randomPairToken();
     const expiresAt=firebase.firestore.Timestamp.fromMillis(Date.now()+180000);
     const ref=db.collection("tv_pairings").doc(pairCode);
+    const linkedHousehold=localStorage.getItem("khtv_household_id")||null;
     await ref.set({
       tvId, tvUid:firebaseAuth.currentUser.uid, code:pairCode, status:"waiting",
-      pairToken, createdAt:firebase.firestore.FieldValue.serverTimestamp(), expiresAt
+      pairToken, householdId:linkedHousehold, createdAt:firebase.firestore.FieldValue.serverTimestamp(), expiresAt
     });
     const payload="";
     $('pairCode').textContent=pairCode;
