@@ -351,6 +351,8 @@ async function approveTVAction(authId){
  const done=await ref.get(),final=done.data()||{};
  if(final.status!=='approved'||final.approvedBy!==uid)throw new Error('TV chưa nhận được xác nhận. Hãy thử lại.');
  localStorage.setItem('khtv_auth_until',String(Date.now()+180000));
+ const codeBox=document.getElementById('tvCodeBox');if(codeBox)codeBox.style.display='none';
+ const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';
  document.getElementById('tvCodeStatus').textContent='Đã xác nhận thành công.';
  toast(d.purpose==='settings'?'Đã xác nhận mở Cài đặt trên TV.':'Đã xác nhận mở khóa TV.');
 }
@@ -418,6 +420,7 @@ async function watchTVAuthorizationRequests(){
    if(!box||!localStorage.getItem('khtv_household_id'))return;
    const pending=snap.docs.some(doc=>{const d=doc.data()||{};return d.status==='waiting'&&['settings','unlock'].includes(d.purpose)&&d.expiresAt&&d.expiresAt.toDate().getTime()>Date.now();});
    box.style.display=pending?'block':'none';
+   if(!pending){const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';}
    if(pending){document.getElementById('tvCodeHelp').textContent='TV đang yêu cầu xác nhận phụ huynh để mở Cài đặt. Nhập mã 6 số đang hiển thị trên TV.';box.scrollIntoView({behavior:'smooth',block:'center'});}
   },e=>console.warn('TV authorization listener:',e));
  }catch(e){console.warn('Không theo dõi được yêu cầu xác nhận TV:',e);}
