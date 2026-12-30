@@ -459,7 +459,15 @@ async function saveTVTimeLimit(){
  const status=document.getElementById('tvTimeStatus');
  const householdId=localStorage.getItem('khtv_household_id');
  if(!householdId){status.textContent='Bạn cần ghép đôi TV bằng mã 6 số trước khi cài đặt.';return;}
- if(Number(localStorage.getItem('khtv_auth_until')||0)<Date.now()){status.textContent='Hãy nhập mã xác nhận trên TV trước khi thay đổi cài đặt.';return;}
+ if(Number(localStorage.getItem('khtv_auth_until')||0)<Date.now()){
+  const box=document.getElementById('tvCodeBox');
+  const help=document.getElementById('tvCodeHelp');
+  if(box)box.style.display='block';
+  if(help)help.textContent='Để gửi thời gian xem, hãy nhập mã xác nhận 6 số đang hiển thị trên TV rồi bấm Xác nhận.';
+  status.textContent='Chưa được TV cấp quyền. Hãy nhập mã 6 số đang hiển thị trên TV ở ô xác nhận bên trên.';
+  document.getElementById('tvPairCode')?.focus();
+  return;
+ }
  try{
   status.textContent='Đang gửi cài đặt sang TV…';
   const {db,uid}=await ensurePhoneFirebase();
