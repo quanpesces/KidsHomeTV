@@ -327,8 +327,9 @@ main{padding:8px 10px 24px!important}
  <div id="phoneTVNow" style="margin:12px 0;padding:12px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc">
   <b style="display:block;margin-bottom:6px">📺 TV đang xem</b><div id="phoneTVNowContent" style="font-size:13px;color:#475467">Đang kết nối trạng thái TV…</div>
  </div>
- <div style="margin:12px 0">
-  <b style="display:block;margin-bottom:6px">🕘 Lịch sử xem gần đây</b><div id="phoneTVHistory" style="display:grid;gap:7px;font-size:13px;color:#667085">Chưa có lịch sử xem.</div>
+ <div style="margin:10px 0">
+  <button id="phoneTVHistoryToggle" type="button" class="secondary" aria-expanded="false" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px">🕘 Xem lịch sử đã xem <span id="phoneTVHistoryCount" style="margin-left:auto;margin-right:8px;color:#667085">0</span><span id="phoneTVHistoryArrow">＋</span></button>
+  <div id="phoneTVHistory" style="display:none;gap:7px;font-size:13px;color:#667085;padding:8px 2px"></div>
  </div>
  <div id="phoneVideoStatus" class="status" style="margin:10px 0"></div>
  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><b>Kết quả tìm kiếm</b><button id="phoneVideoToggleResults" type="button" class="secondary" style="padding:6px 10px">Thu gọn</button></div>
@@ -564,7 +565,8 @@ function renderPhoneTVState(data){
   nowBox.innerHTML='<b>'+phoneEscape(current.title)+'</b><div style="color:#667085;margin-top:4px">Đã dừng phát</div>';
  }else nowBox.textContent='TV chưa phát video nào.';
  const list=Array.isArray(data.tvWatchHistory)?data.tvWatchHistory:[];
- historyBox.innerHTML=list.length?list.slice(0,8).map((v,i)=>'<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #edf0f5"><img src="'+phoneEscape(v.thumbnail||'')+'" style="width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:6px"><div style="min-width:0"><b style="display:block">'+(i+1)+'. '+phoneEscape(v.title||'Video')+'</b><small>'+phoneEscape(v.watchedAt?new Date(v.watchedAt).toLocaleString():'')+'</small></div></div>').join(''):'Chưa có lịch sử xem.';
+ const count=document.getElementById('phoneTVHistoryCount');if(count)count.textContent=String(list.length);
+ historyBox.innerHTML=list.length?list.slice(0,15).map((v,i)=>'<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #edf0f5"><img src="'+phoneEscape(v.thumbnail||'')+'" style="width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:6px"><div style="min-width:0"><b style="display:block">'+(i+1)+'. '+phoneEscape(v.title||'Video')+'</b><small>'+phoneEscape(v.watchedAt?new Date(v.watchedAt).toLocaleString():'')+'</small></div></div>').join(''):'Chưa có lịch sử xem.';
 }
 function listenPhoneTVState(){
  const householdId=localStorage.getItem('khtv_household_id');if(!householdId)return;
@@ -663,6 +665,8 @@ function setTab(el){document.querySelectorAll('.tabs button').forEach(b=>b.class
  if(stopBtn)stopBtn.addEventListener('click',stopPhoneVideoOnTV);
  const toggle=document.getElementById('phoneVideoToggleResults'),results=document.getElementById('phoneVideoResults');
  if(toggle&&results)toggle.addEventListener('click',()=>{const hidden=results.style.display==='none';results.style.display=hidden?'grid':'none';toggle.textContent=hidden?'Thu gọn':'Hiện kết quả';});
+ const historyToggle=document.getElementById('phoneTVHistoryToggle'),historyBox=document.getElementById('phoneTVHistory'),historyArrow=document.getElementById('phoneTVHistoryArrow');
+ if(historyToggle&&historyBox)historyToggle.addEventListener('click',()=>{const opening=historyBox.style.display==='none';historyBox.style.display=opening?'grid':'none';historyToggle.setAttribute('aria-expanded',String(opening));if(historyArrow)historyArrow.textContent=opening?'－':'＋';});
  listenPhoneTVState();
  const status=document.getElementById('phoneVideoStatus');
  if(status&&!localStorage.getItem('khtv_household_id'))status.textContent='Hãy ghép nối điện thoại với TV trước khi tìm và phát video.';
