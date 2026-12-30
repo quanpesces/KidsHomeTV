@@ -281,8 +281,7 @@ main{padding:8px 10px 24px!important}
 <div class="modal hidden" id="pinModal"><div class="modal-card"><h2>🔐 Xác nhận phụ huynh</h2><p>Nhập mã PIN để mở khu vực cài đặt mẫu.</p><input id="pinInput" inputmode="numeric" maxlength="8" placeholder="Mã PIN (mặc định bản mẫu: 1234)" type="password"/><button class="primary" onclick="checkPin()" style="width:100%">Xác nhận</button><p class="fine">PIN 1234 chỉ dùng minh họa giao diện, không phải bảo mật thực tế. Cần thay bằng xác thực an toàn trước khi phát hành.</p><button onclick="document.getElementById('pinModal').classList.add('hidden')" style="border:0;background:none;padding:10px 0;color:#536080">Đóng</button></div></div>
 </div>
 <div class="modal hidden" id="qrModal"><div class="modal-card qr-card"><h2>▦ Quét mã QR trên tivi</h2><p>Đưa mã QR đang hiển thị trên TV LG vào giữa khung hình.</p><video id="qrVideo" playsinline></video><div class="fine" id="qrHelp">Cho phép trình duyệt sử dụng camera để quét mã.</div><button class="secondary" type="button" onclick="stopQRScan()">Đóng</button></div></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">document.addEventListener('DOMContentLoaded',()=>refreshPhonePairingUI());
-</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js?v=20261229"></script>
@@ -477,6 +476,8 @@ async function saveTVTimeLimit(){
 function openPin(){document.getElementById('pinModal').classList.remove('hidden');document.getElementById('pinInput').value=''}
 function checkPin(){if(document.getElementById('pinInput').value==='1234'){document.getElementById('pinModal').classList.add('hidden');toast('Đã mở khu vực phụ huynh của bản mẫu.')}else toast('PIN không đúng.')}
 function setTab(el){document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));el.classList.add('active')}
+
+window.addEventListener('load',()=>{if(typeof refreshPhonePairingUI==='function')refreshPhonePairingUI();});
 </script>
 </body>
 </html>
