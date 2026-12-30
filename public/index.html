@@ -10,6 +10,8 @@
 :root{--navy:#101b4d;--blue:#0878f9;--cream:#fffdf8;--muted:#4c5570}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--navy);background:linear-gradient(#b9e6ff 0,#e8f7ff 310px,var(--cream) 520px);min-height:100vh}
 button,input{font:inherit}button{cursor:pointer}
+/* Ngăn iOS/Android tự phóng to trang khi chạm vào ô nhập hoặc chọn số. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}input,select,textarea,button{font-size:16px!important}input:focus,select:focus,textarea:focus{font-size:16px!important}
 header{padding:calc(14px + env(safe-area-inset-top)) 18px 18px;max-width:900px;margin:auto}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:clamp(23px,5vw,35px);letter-spacing:-1px}.logo{width:58px;height:58px;border-radius:18px;background:#fff;display:grid;place-items:center;font-size:32px;box-shadow:0 4px 12px #346ba522}
 .circle{border:0;background:#ffffffd9;border-radius:50%;width:48px;height:48px;font-size:25px;color:var(--navy);box-shadow:0 3px 12px #346ba522}
