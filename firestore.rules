@@ -48,10 +48,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/households/$(request.resource.data.householdId))
         && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.tvUid == request.resource.data.tvUid
         && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.tvId == request.resource.data.tvId;
+      // A person holding the short-lived code displayed on the paired TV may approve it.
+      // This also permits recovery when an iOS home-screen web app has lost its old anonymous Auth session.
       allow update: if request.auth != null
         && resource.data.status == 'waiting'
         && resource.data.expiresAt > request.time
-        && request.auth.uid == resource.data.householdId
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedBy', 'approvedAt'])
         && request.resource.data.code == resource.data.code
         && request.resource.data.status == 'approved'
