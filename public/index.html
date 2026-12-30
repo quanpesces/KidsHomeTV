@@ -639,4 +639,19 @@ header,.tabs,#remotePanel,.tiles,#appsPanel,#blockPanel,#alertsPanel{display:non
 #connection #tvCodeBox .status{margin-left:0!important}
 #timePanel{display:block!important;margin-top:12px!important}
 main{padding:12px 12px 24px!important;max-width:430px!important}
+
+/* iPhone Safari: mọi ô nhập phải từ 16px trở lên để tuyệt đối không auto-zoom */
+html,body{touch-action:pan-y}
+#connection input,#connection input[type="text"],#connection input[inputmode="numeric"],
+#connection .connect-row input,#tvPairCode,
+#timePanel input,#timePanel select,
+input:focus,input:active,select:focus,textarea:focus{
+ font-size:16px!important;
+ line-height:1.35!important;
+ -webkit-text-size-adjust:100%!important;
+}
+#connection .connect-row input{min-width:0;width:0;flex:1 1 0}
+#connection .connect-row{width:100%;margin-left:0!important}
+#connection .connect-row .primary{font-size:14px!important;flex:0 0 auto}
+
 </style>
