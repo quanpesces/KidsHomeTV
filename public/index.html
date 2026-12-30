@@ -114,6 +114,44 @@ img { max-width:100%; }
 }
 .tiles .tile { grid-template-columns: clamp(43px, 13vw, 60px) minmax(0, 1fr) 16px !important; }
 
+
+/* Final fit-to-screen corrections for narrow phones */
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;max-width:100%;margin:0;overflow-x:clip}
+.wrap{width:100%;max-width:430px;margin-left:auto;margin-right:auto}
+header,main,footer,.topbar,.hero,.panel,.tiles,.bottomnav{max-width:100%;min-width:0}
+header,main{padding-left:clamp(10px,3.5vw,16px);padding-right:clamp(10px,3.5vw,16px)}
+.panel,.tile,.pin-card,.notice{min-width:0;max-width:100%}
+.connect-row{width:100%;min-width:0;margin-left:0}
+.connect-row input{width:0;min-width:0;flex:1 1 auto}
+.connect-row button{flex:0 0 auto;max-width:42%}
+img,video,canvas,svg{max-width:100%}
+@media(max-width:599px){
+ body{padding:0!important}
+ .wrap{width:100vw;max-width:100vw;min-height:100dvh;border:0!important;border-radius:0!important}
+ header,main{width:100%;padding-left:12px!important;padding-right:12px!important}
+ .topbar{width:100%;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px}
+ .brand{min-width:0;overflow:hidden}
+ .brand img{max-width:100%;height:auto;max-height:58px}
+ .hero{width:100%;min-width:0}
+ .hero-copy{min-width:0}
+ .tiles{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tile{width:100%;min-width:0;overflow-wrap:anywhere}
+ .panel{width:100%;padding:12px!important}
+ .bottomnav{width:100%;max-width:100%;left:0;right:0}
+}
+@media(max-width:360px){
+ header,main{padding-left:9px!important;padding-right:9px!important}
+ .topbar{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px}
+ .circle{width:34px;height:34px}
+ .circle img{width:32px!important;height:32px!important}
+ .brand img{max-height:48px}
+ .tiles{gap:7px}
+ .tile{padding:9px 6px!important}
+ .tile strong{font-size:14px!important}
+ .tile small{font-size:10px!important}
+}
+
 /* Desktop preview: show the responsive app inside a phone-shaped frame.
    On an actual phone, the frame/bezel disappears and the page fills the screen. */
 @media (min-width: 600px) {
