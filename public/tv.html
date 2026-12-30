@@ -479,7 +479,7 @@ function playItem(v){
   if(!v||isShort(v)){alert("Nội dung Shorts không được phát trong Kids Home TV.");return;}
   const id=v.id||new URL(v.url).searchParams.get("v");
   $('playerWrap').classList.add("show");
-  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)+'&rel=0&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
   window.currentTVPlayingVideo={...v,id};syncTVCurrentVideo(window.currentTVPlayingVideo,true);
 }
 function closePlayer(){clearTimeout(playerXTimer);$('playerWrap').classList.remove("show");$('playerClose').classList.remove("visible");$('player').innerHTML="";const current=window.currentTVPlayingVideo;if(current)syncTVCurrentVideo(current,false);window.currentTVPlayingVideo=null;}
@@ -673,9 +673,22 @@ function listenHousehold(householdId){
       const entry={videoId,title,thumbnail,watchedAt};
       const nextHistory=[entry,...history.filter(v=>v.videoId!==videoId)].slice(0,15);
       $("playerWrap").classList.add("show");
-      $("player").innerHTML='<iframe id="remoteVideoFrame" width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(videoId)+'?autoplay=1&rel=0&controls=1&playsinline=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+      $("player").innerHTML='<iframe id="remoteVideoFrame" width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(videoId)+'?autoplay=1&enablejsapi=1&origin="+encodeURIComponent(location.origin)+"&rel=0&controls=1&playsinline=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
       statusRef.set({tvCurrentVideo:{videoId,title,thumbnail,playing:true,startedAt:watchedAt},tvWatchHistory:nextHistory,remoteVideoStatus:{requestId:remoteToken,status:"received",message:"TV đã nhận lệnh và mở trình phát.",updatedAt:watchedAt}},{merge:true}).catch(e=>console.warn("Không lưu được lịch sử xem:",e));
       console.info("Kids Home TV: nhận lệnh phát video",videoId);
+     }
+    }else if(d.remoteVideo.action==="pause"||d.remoteVideo.action==="resume"){
+     const command=d.remoteVideo.action==="pause"?"pauseVideo":"playVideo";
+     const frame=$("player").querySelector("iframe");
+     if(frame&&frame.contentWindow){
+      frame.contentWindow.postMessage(JSON.stringify({event:"command",func:command,args:[]}),"https://www.youtube-nocookie.com");
+      frame.contentWindow.postMessage(JSON.stringify({event:"command",func:command,args:[]}),"https://www.youtube.com");
+      const playing=d.remoteVideo.action==="resume";
+      const current=d.tvCurrentVideo||{};
+      db.collection("households").doc(householdId).collection("settings").doc("tv").set({tvCurrentVideo:{...current,playing,updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không cập nhật được trạng thái phát:",e));
+      db.collection("households").doc(householdId).collection("settings").doc("tv").set({remoteVideoStatus:{requestId:remoteToken,status:"received",message:playing?"TV tiếp tục phát video.":"TV đã tạm dừng video.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được phản hồi điều khiển:",e));
+     }else{
+      db.collection("households").doc(householdId).collection("settings").doc("tv").set({remoteVideoStatus:{requestId:remoteToken,status:"blocked",message:"TV hiện không có video đang mở.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được phản hồi điều khiển:",e));
      }
     }else if(d.remoteVideo.action==="stop"){
      closePlayer();
