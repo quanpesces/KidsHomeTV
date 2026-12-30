@@ -74,8 +74,20 @@ service cloud.firestore {
     allow get: if request.auth != null && (isHouseholdMember(householdId) ||
      get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
     allow list: if false;
-    allow create, update: if isHouseholdMember(householdId) && settingId == 'tv'
-     && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites','remoteVideo']);
+    allow create: if isHouseholdMember(householdId) && settingId == 'tv'
+     && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites','remoteVideo','remoteVideoStatus']);
+    allow update: if settingId == 'tv' && (
+     (isHouseholdMember(householdId)
+      && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites','remoteVideo','remoteVideoStatus']))
+     || (request.auth != null
+      && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remoteVideoStatus'])
+      && request.resource.data.remoteVideoStatus is map
+      && request.resource.data.remoteVideoStatus.keys().hasOnly(['requestId','status','message','updatedAt'])
+      && request.resource.data.remoteVideoStatus.requestId is string
+      && request.resource.data.remoteVideoStatus.status in ['received','blocked']
+      && request.resource.data.remoteVideoStatus.updatedAt is number)
+    );
     allow delete: if false;
    }
   }
