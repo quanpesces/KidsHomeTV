@@ -193,12 +193,12 @@ function persistDailyTimer(){
  localStorage.setItem(DAILY_LOCKED_KEY,dailyLocked?"1":"0");
 }
 function fmtClockSeconds(n){n=Math.max(0,Math.ceil(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
-function applyDailyLimit(v){
+function applyDailyLimit(v,forceReset=false){
  const next=Math.max(0,Math.floor(Number(v)||0));
  const changed=next!==dailyLimitMinutes;
  dailyLimitMinutes=next;localStorage.setItem(DAILY_LIMIT_KEY,String(dailyLimitMinutes));
  if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);
- if(changed){sessionRemainingSeconds=dailyLimitMinutes*60;dailyLocked=false;warningShown=false;clearTimeout(warningTimer);$("dailyWarning").style.display="none";$("dailyLock").style.display="none";lastUsageTick=Date.now();}
+ if(changed||forceReset){sessionRemainingSeconds=dailyLimitMinutes*60;dailyLocked=false;warningShown=false;clearTimeout(warningTimer);$("dailyWarning").style.display="none";$("dailyLock").style.display="none";lastUsageTick=Date.now();}
  persistDailyTimer();
  updateDailyTimerUI();
 }
@@ -609,7 +609,13 @@ function listenHousehold(householdId){
   if(d.paired===false&&localStorage.getItem("khtv_household_id")===householdId){
    clearTVPairing("Điện thoại đã ngắt kết nối. Hãy ghép nối lại bằng mã 6 số mới.");return;
   }
-  if(typeof d.dailyLimitMinutes==="number")applyDailyLimit(d.dailyLimitMinutes);
+  if(typeof d.dailyLimitMinutes==="number"){
+   const resetToken=String(d.timerResetAt||"");
+   const resetKey="khtv_last_timer_reset_token";
+   const shouldReset=!!resetToken&&resetToken!==localStorage.getItem(resetKey);
+   applyDailyLimit(d.dailyLimitMinutes,shouldReset);
+   if(shouldReset)localStorage.setItem(resetKey,resetToken);
+  }
   if(Array.isArray(d.favorites)){favorites=d.favorites;localStorage.setItem("khtv_favorites",JSON.stringify(favorites));}
  },e=>console.warn("Household sync:",e));
 }
