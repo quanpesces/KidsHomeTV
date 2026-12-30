@@ -32,7 +32,8 @@ service cloud.firestore {
 
     match /tv_authorizations/{authId} {
       allow get: if request.auth != null;
-      allow list: if false;
+      // Điện thoại chỉ được theo dõi yêu cầu xác nhận thuộc household của chính mình.
+      allow list: if request.auth != null && resource.data.householdId == request.auth.uid;
       allow create: if request.auth != null
         && authId.matches('^[0-9]{6}$')
         && request.resource.data.keys().hasOnly(['code', 'tvId', 'tvUid', 'householdId', 'purpose', 'status', 'createdAt', 'expiresAt'])
