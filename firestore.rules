@@ -75,13 +75,16 @@ service cloud.firestore {
      get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
     allow list: if false;
     allow create: if isHouseholdMember(householdId) && settingId == 'tv'
-     && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites','remoteVideo','remoteVideoStatus']);
+     && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites','remoteVideo','remoteVideoStatus','tvCurrentVideo','tvWatchHistory']);
     allow update: if settingId == 'tv' && (
      (isHouseholdMember(householdId)
       && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites','remoteVideo','remoteVideoStatus']))
      || (request.auth != null
       && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid
-      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remoteVideoStatus'])
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remoteVideoStatus','tvCurrentVideo','tvWatchHistory'])
+      && (!('remoteVideoStatus' in request.resource.data) || request.resource.data.remoteVideoStatus is map)
+      && (!('tvCurrentVideo' in request.resource.data) || request.resource.data.tvCurrentVideo is map)
+      && (!('tvWatchHistory' in request.resource.data) || request.resource.data.tvWatchHistory is list)
       && request.resource.data.remoteVideoStatus is map
       && request.resource.data.remoteVideoStatus.keys().hasOnly(['requestId','status','message','updatedAt'])
       && request.resource.data.remoteVideoStatus.requestId is string
