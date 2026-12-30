@@ -479,7 +479,7 @@ function playItem(v){
   if(!v||isShort(v)){alert("Nội dung Shorts không được phát trong Kids Home TV.");return;}
   const id=v.id||new URL(v.url).searchParams.get("v");
   $('playerWrap').classList.add("show");
-  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)+'&rel=0&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+  $('player').innerHTML=`<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&rel=0&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
   window.currentTVPlayingVideo={...v,id};syncTVCurrentVideo(window.currentTVPlayingVideo,true);
 }
 function closePlayer(){clearTimeout(playerXTimer);$('playerWrap').classList.remove("show");$('playerClose').classList.remove("visible");$('player').innerHTML="";const current=window.currentTVPlayingVideo;if(current)syncTVCurrentVideo(current,false);window.currentTVPlayingVideo=null;}
