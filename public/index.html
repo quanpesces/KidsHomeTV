@@ -544,7 +544,7 @@ function stopQRScan(){stopQRCamera();document.getElementById('qrModal').classLis
 function connectTV(){const ip=document.getElementById('tvip').value.trim();if(!ip){toast('Nhập địa chỉ IP của tivi LG trước.');return}document.getElementById('connectionStatus').textContent='Đã lưu IP '+ip+' · Chưa ghép đôi/kết nối điều khiển';document.getElementById('remotePanel').classList.remove('hidden');toast('Đã lưu địa chỉ IP. Đây chưa phải kết nối thật; cần tích hợp giao thức LG webOS trong ứng dụng native.')}
 function sendCommand(cmd){toast('Lệnh '+cmd+' đang ở chế độ minh họa; chưa gửi đến tivi.')}
 const PHONE_MIN_VIDEO_SECONDS=180;
-function phoneDurationSeconds(d){const m=String(d||'').match(/PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?/);return m?(+(m[1]||0)*3600+ +(m[2]||0)*60+ +(m[3]||0)):0;}
+function phoneDurationSeconds(d){const m=String(d||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m?(+(m[1]||0)*3600+ +(m[2]||0)*60+ +(m[3]||0)):0;}
 function phoneEscape(s){return String(s||'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function searchPhoneVideos(){
  const q=document.getElementById('phoneVideoQuery').value.trim(),status=document.getElementById('phoneVideoStatus'),box=document.getElementById('phoneVideoResults');
