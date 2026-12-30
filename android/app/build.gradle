@@ -30,7 +30,7 @@ android {
     }
 }
 
-// Use the original uploaded Kids Home TV logo at full 512px resolution.
+// Build trigger: use the latest Kids Home TV logo uploaded to public/icons/apple-touch-icon.png.
 tasks.register('copyLauncherLogo', Copy) {
     from('../../public/icons/kids-home-tv-icon.png')
     into("$buildDir/generated/res/launcherIcon/mipmap-nodpi")
