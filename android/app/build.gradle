@@ -4,6 +4,12 @@ plugins {
 }
 
 android {
+    sourceSets {
+        main {
+            res.srcDir("$buildDir/generated/res/launcherIcon")
+        }
+    }
+
     namespace 'com.kidshometv.app'
     compileSdk 35
 
@@ -22,4 +28,15 @@ android {
         versionCode 1
         versionName '1.0'
     }
+}
+
+// Use the exact same Kids Home TV logo as the web app's home-screen icon.
+tasks.register('copyLauncherLogo', Copy) {
+    from('../../public/icons/apple-touch-icon.png')
+    into("$buildDir/generated/res/launcherIcon/mipmap-nodpi")
+    rename { 'ic_launcher_logo.png' }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn 'copyLauncherLogo'
 }
