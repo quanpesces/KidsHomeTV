@@ -334,7 +334,7 @@ main{padding:8px 10px 24px!important}
  <div id="phoneVideoStatus" class="status" style="margin:10px 0"></div>
  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><b>Kết quả tìm kiếm</b><button id="phoneVideoToggleResults" type="button" class="secondary" style="padding:6px 10px">Thu gọn</button></div>
  <div id="phoneVideoResults" style="display:grid;gap:10px"></div>
- <button class="secondary" id="phoneVideoStopBtn" type="button" style="width:100%;margin-top:12px">Dừng video trên TV</button>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="secondary" id="phoneVideoPauseBtn" type="button">⏸ Tạm dừng</button><button class="secondary" id="phoneVideoResumeBtn" type="button">▶ Tiếp tục</button></div><button class="secondary" id="phoneVideoStopBtn" type="button" style="width:100%;margin-top:12px">Dừng video trên TV</button>
  </section>
  <section class="panel hidden" id="timePanel"><div class="panel-title">🕒 Thiết lập thời gian xem</div><p class="sub" id="tvTimeHelp" style="margin-left:0">Cài đặt thời lượng xem cho TV đã ghép nối.</p><label style="display:block;font-weight:750">Thời lượng mỗi lần mở Kids Home TV<input id="minutes" type="number" inputmode="numeric" min="0" max="1440" step="1" value="120" placeholder="Nhập số phút" style="display:block;width:100%;box-sizing:border-box;padding:12px;border:1px solid #d5d9ec;border-radius:12px;margin-top:7px;background:white;color:#17214d"><small style="display:block;margin-top:6px;color:#667085;font-weight:400">Nhập số phút tùy ý từ 1 đến 1440. Nhập 0 để không giới hạn.</small></label><button class="primary" onclick="saveTVTimeLimit()" style="margin-top:12px;width:100%">Lưu và gửi sang TV</button><button class="primary" onclick="endTVViewingNow()" style="margin-top:9px;width:100%;background:#b42318">Hết giờ xem – Khóa TV ngay</button><p class="status" id="tvTimeStatus" style="margin-left:0"></p></section>
 <section class="panel hidden" id="appsPanel"><div class="panel-title">🛡️ Quản lý ứng dụng</div><p class="sub" style="margin-left:0">Chọn ứng dụng muốn đánh dấu được phép trong giao diện mẫu.</p><div class="app-list">
@@ -614,6 +614,18 @@ async function sendPhoneVideoToTV(videoId,title){
   const stop=tvRef.onSnapshot(s=>{const ack=s.exists?(s.data()||{}).remoteVideoStatus:null;if(!ack||ack.requestId!==requestId)return;status.textContent=ack.status==='blocked'?'TV đã nhận lệnh nhưng đang khóa: '+(ack.message||''):'TV đã nhận lệnh và mở trình phát. Nếu chưa có hình/tiếng, kiểm tra kết nối Internet của TV.';stop();},e=>{status.textContent='Đã gửi nhưng không nhận được phản hồi từ TV: '+e.message;});
  }catch(e){status.textContent='Không gửi được video: '+(e.message||e);}
 }
+async function sendPhonePlaybackControl(action){
+ const householdId=localStorage.getItem('khtv_household_id'),status=document.getElementById('phoneVideoStatus');
+ if(!householdId){status.textContent='Điện thoại chưa ghép nối.';return;}
+ try{
+  const {db,uid}=await ensurePhoneFirebase();
+  const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});
+  if(uid!==householdId&&!member.exists)throw new Error('Điện thoại chưa được ghép nối.');
+  const requestId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());
+  await db.collection('households').doc(householdId).collection('settings').doc('tv').set({remoteVideo:{action,requestedBy:uid,updatedAt:Date.now(),requestId}},{merge:true});
+  status.textContent=action==='pause'?'Đã gửi lệnh tạm dừng đến TV.':'Đã gửi lệnh tiếp tục phát đến TV.';
+ }catch(e){status.textContent='Không điều khiển được video: '+(e.message||e);}
+}
 async function stopPhoneVideoOnTV(){
  const householdId=localStorage.getItem('khtv_household_id'),status=document.getElementById('phoneVideoStatus');
  if(!householdId){status.textContent='Điện thoại chưa ghép nối.';return;}
@@ -663,6 +675,9 @@ function setTab(el){document.querySelectorAll('.tabs button').forEach(b=>b.class
  if(searchBtn)searchBtn.addEventListener('click',searchPhoneVideos);
  if(query)query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPhoneVideos();}});
  if(stopBtn)stopBtn.addEventListener('click',stopPhoneVideoOnTV);
+ const pauseBtn=document.getElementById('phoneVideoPauseBtn'),resumeBtn=document.getElementById('phoneVideoResumeBtn');
+ if(pauseBtn)pauseBtn.addEventListener('click',()=>sendPhonePlaybackControl('pause'));
+ if(resumeBtn)resumeBtn.addEventListener('click',()=>sendPhonePlaybackControl('resume'));
  const toggle=document.getElementById('phoneVideoToggleResults'),results=document.getElementById('phoneVideoResults');
  if(toggle&&results)toggle.addEventListener('click',()=>{const hidden=results.style.display==='none';results.style.display=hidden?'grid':'none';toggle.textContent=hidden?'Thu gọn':'Hiện kết quả';});
  const historyToggle=document.getElementById('phoneTVHistoryToggle'),historyBox=document.getElementById('phoneTVHistory'),historyArrow=document.getElementById('phoneTVHistoryArrow');
