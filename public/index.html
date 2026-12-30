@@ -574,8 +574,11 @@ async function sendPhoneVideoToTV(videoId,title){
   const {db,uid}=await ensurePhoneFirebase();
   const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});
   if(uid!==householdId&&!member.exists)throw new Error('Điện thoại chưa được ghép nối.');
-  await db.collection('households').doc(householdId).collection('settings').doc('tv').set({remoteVideo:{action:'play',videoId,title:String(title||'Video').slice(0,180),requestedBy:uid,updatedAt:Date.now(),requestId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random())}},{merge:true});
-  status.textContent='Đã gửi video sang TV.';
+  const requestId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());
+  await db.collection('households').doc(householdId).collection('settings').doc('tv').set({remoteVideo:{action:'play',videoId,title:String(title||'Video').slice(0,180),requestedBy:uid,updatedAt:Date.now(),requestId}},{merge:true});
+  status.textContent='Đã gửi lệnh. Đang chờ TV phản hồi…';
+  const tvRef=db.collection('households').doc(householdId).collection('settings').doc('tv');
+  const stop=tvRef.onSnapshot(s=>{const ack=s.exists?(s.data()||{}).remoteVideoStatus:null;if(!ack||ack.requestId!==requestId)return;status.textContent=ack.status==='blocked'?'TV đã nhận lệnh nhưng đang khóa: '+(ack.message||''):'TV đã nhận lệnh và mở trình phát. Nếu chưa có hình/tiếng, kiểm tra kết nối Internet của TV.';stop();},e=>{status.textContent='Đã gửi nhưng không nhận được phản hồi từ TV: '+e.message;});
  }catch(e){status.textContent='Không gửi được video: '+(e.message||e);}
 }
 async function stopPhoneVideoOnTV(){
