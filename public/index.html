@@ -352,8 +352,9 @@ async function approveTVAction(authId){
  const remembered=localStorage.getItem('khtv_household_id');
  const ref=db.collection('tv_authorizations').doc(authId),snap=await ref.get({source:'server'});
  if(!snap.exists)throw new Error('Không tìm thấy mã xác nhận. Kiểm tra mã trên TV.');
- const d=snap.data()||{},expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
- if(d.code!==authId||d.status!=='waiting'||d.householdId!==uid||!['settings','unlock'].includes(d.purpose)||!d.tvId||expires<=Date.now())throw new Error('Mã đã hết hạn, không thuộc điện thoại này hoặc đã được sử dụng. Hãy lấy mã mới trên TV.');
+ const d=snap.data()||{};
+ // Firestore Security Rules kiểm tra expiresAt bằng request.time (đồng hồ máy chủ). Không dùng Date.now() của iPhone vì đồng hồ TV/iPhone có thể lệch nhau.
+ if(d.code!==authId||d.status!=='waiting'||d.householdId!==uid||!['settings','unlock'].includes(d.purpose)||!d.tvId)throw new Error('Mã không hợp lệ, không thuộc điện thoại này hoặc đã được sử dụng. Hãy kiểm tra mã trên TV.');
  if(remembered&&remembered!==uid)throw new Error('Điện thoại đang ghép với tài khoản khác.');
  await ref.update({status:'approved',approvedBy:uid,approvedAt:firebase.firestore.FieldValue.serverTimestamp()});
  const done=await ref.get(),final=done.data()||{};
@@ -429,7 +430,7 @@ async function watchTVAuthorizationRequests(){
   tvAuthorizationUnsubscribe=db.collection('tv_authorizations').where('householdId','==',uid).onSnapshot(snap=>{
    const box=document.getElementById('tvCodeBox');
    if(!box||!localStorage.getItem('khtv_household_id'))return;
-   const pending=snap.docs.some(doc=>{const d=doc.data()||{};return d.status==='waiting'&&['settings','unlock'].includes(d.purpose)&&d.expiresAt&&d.expiresAt.toDate().getTime()>Date.now();});
+   const pending=snap.docs.some(doc=>{const d=doc.data()||{};return d.status==='waiting'&&['settings','unlock'].includes(d.purpose);});
    box.style.display=pending?'block':'none';
    if(!pending){const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';}
    if(pending){document.getElementById('tvCodeHelp').textContent='TV đang yêu cầu xác nhận phụ huynh để mở Cài đặt. Nhập mã 6 số đang hiển thị trên TV.';box.scrollIntoView({behavior:'smooth',block:'center'});}
