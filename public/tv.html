@@ -581,10 +581,12 @@ async function createPairing(){
     const expiresAt=firebase.firestore.Timestamp.fromMillis(Date.now()+180000);
     const ref=db.collection("tv_pairings").doc(pairCode);
     const linkedHousehold=localStorage.getItem("khtv_household_id")||null;
-    await ref.set({
+    const pairData={
       tvId, tvUid:firebaseAuth.currentUser.uid, code:pairCode, status:"waiting",
-      pairToken, householdId:linkedHousehold, createdAt:firebase.firestore.FieldValue.serverTimestamp(), expiresAt
-    });
+      pairToken, createdAt:firebase.firestore.FieldValue.serverTimestamp(), expiresAt
+    };
+    if(linkedHousehold)pairData.householdId=linkedHousehold;
+    await ref.set(pairData);
     const payload="";
     $('pairCode').textContent=pairCode;
     $('qrcode').style.display="none";
