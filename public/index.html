@@ -244,7 +244,7 @@ main{padding:8px 10px 24px!important}
 <main>
 <section class="panel section" id="connection">
 <div class="panel-title"><div class="mini-icon">📺</div><div>Kết nối tivi LG</div></div>
-<p class="sub">Điện thoại và tivi cần dùng chung mạng Wi‑Fi.</p>
+<p class="sub">Nhập mã 6 số đang hiển thị trên TV để kết nối.</p>
 <div class="connect-row"><input aria-label="Địa chỉ IP tivi" id="tvip" inputmode="decimal" placeholder="IP tivi (ví dụ 192.168.1.25)"/><button class="primary" onclick="connectTV()">Kết nối</button></div>
 
 <div class="status" id="connectionStatus">Chưa kết nối</div>
@@ -346,7 +346,7 @@ async function submitTVCode(){
 function refreshPhonePairingUI(){
  const paired=!!localStorage.getItem('khtv_household_id');
  const box=document.getElementById('tvCodeBox'),btn=document.getElementById('phoneDisconnectTV');
- if(box&&!paired)box.style.display='block';
+ if(box)box.style.display=paired?'none':'block';
  if(btn)btn.style.display=paired?'block':'none';
  const remote=document.getElementById('remotePanel');
  if(remote)remote.classList.toggle('hidden',!paired);
@@ -571,4 +571,17 @@ function setTab(el){document.querySelectorAll('.tabs button').forEach(b=>b.class
 @media (max-width:360px) {
   .top .brand img { height:39px !important; }
 }
+</style>
+
+<style id="phone-simple-connection-time">
+/* Phone app: keep only TV connection and viewing-time settings. */
+header,.tabs,#remotePanel,.tiles,#appsPanel,#blockPanel,#alertsPanel{display:none!important}
+#connection > .connect-row{display:none!important}
+#connection.panel{display:block!important;margin:14px 0 12px!important}
+#connection #tvCodeBox{display:block;margin-top:10px!important}
+#connection #tvCodeBox .connect-row{margin-left:0!important}
+#connection #tvCodeBox .sub{margin-left:0!important}
+#connection #tvCodeBox .status{margin-left:0!important}
+#timePanel{display:block!important;margin-top:12px!important}
+main{padding:12px 12px 24px!important;max-width:430px!important}
 </style>
