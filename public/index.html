@@ -443,7 +443,7 @@ async function watchTVAuthorizationRequests(){
  try{
   const {db,uid}=await ensurePhoneFirebase();
   if(tvAuthorizationUnsubscribe)tvAuthorizationUnsubscribe();
-  tvAuthorizationUnsubscribe=db.collection('tv_authorizations').where('householdId','==',uid).onSnapshot(snap=>{
+  const householdId=localStorage.getItem('khtv_household_id');if(!householdId)return; tvAuthorizationUnsubscribe=db.collection('tv_authorizations').where('householdId','==',householdId).onSnapshot(snap=>{
    const box=document.getElementById('tvCodeBox');
    if(!box||!localStorage.getItem('khtv_household_id'))return;
    const pending=snap.docs.some(doc=>{const d=doc.data()||{};return d.status==='waiting'&&['settings','unlock'].includes(d.purpose);});
