@@ -349,26 +349,20 @@ async function ensurePhoneFirebase(){
 async function approveTVAction(authId){
  if(!/^\d{6}$/.test(String(authId||"")))throw new Error("Vui lòng nhập mã xác nhận gồm 6 chữ số.");
  const {db,uid}=await ensurePhoneFirebase();
- const remembered=localStorage.getItem('khtv_household_id');
  const ref=db.collection('tv_authorizations').doc(authId),snap=await ref.get({source:'server'});
  if(!snap.exists)throw new Error('Không tìm thấy mã xác nhận. Kiểm tra mã trên TV.');
  const d=snap.data()||{};
- // Firestore Security Rules kiểm tra hạn bằng request.time. Phân biệt lỗi để không che mất nguyên nhân thật.
  if(d.code!==authId)throw new Error('Mã trên TV không trùng với mã đang tra cứu. Hãy tạo mã mới.');
- if(d.status!=='waiting')throw new Error('Mã đã được dùng, bị hủy hoặc TV đã đóng yêu cầu. Hãy mở lại Cài đặt trên TV để lấy mã mới.');
- if(!['settings','unlock'].includes(d.purpose)||!d.tvId)throw new Error('Thông tin yêu cầu từ TV bị thiếu hoặc không hợp lệ. Hãy khởi động lại yêu cầu trên TV.');
- if(remembered&&remembered!==uid)throw new Error('Ứng dụng đang lưu một kết nối cũ khác. Hãy dùng chức năng Ngắt kết nối trước khi xác nhận mã.');
- // Nếu iPhone/PWA đã mất phiên Firebase ẩn danh cũ, dùng mã đang hiển thị trực tiếp trên TV để khôi phục liên kết an toàn.
- if(d.householdId!==uid){
-  const householdRef=db.collection('households').doc(uid);
-  await householdRef.set({ownerUid:uid,tvId:d.tvId,tvUid:d.tvUid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-  await householdRef.collection('settings').doc('tv').set({paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
- }
+ if(d.status!=='waiting')throw new Error('Mã đã được dùng hoặc đã hết hạn.');
+ if(!['settings','unlock'].includes(d.purpose)||!d.tvId||!d.householdId)throw new Error('Yêu cầu xác nhận không hợp lệ.');
+ const householdId=d.householdId;
+ const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});
+ if(uid!==householdId&&!member.exists)throw new Error('Điện thoại này chưa được ghép nối với TV. Hãy nhập mã ghép đôi trên TV trước.');
  await ref.update({status:'approved',approvedBy:uid,approvedAt:firebase.firestore.FieldValue.serverTimestamp()});
  const done=await ref.get(),final=done.data()||{};
  if(final.status!=='approved'||final.approvedBy!==uid)throw new Error('TV chưa nhận được xác nhận. Hãy thử lại.');
  localStorage.setItem('khtv_auth_until',String(Date.now()+180000));
- localStorage.setItem('khtv_household_id',uid);
+ localStorage.setItem('khtv_household_id',householdId);
  const codeBox=document.getElementById('tvCodeBox');if(codeBox)codeBox.style.display='none';
  const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';
  document.getElementById('tvCodeStatus').textContent='Đã xác nhận thành công.';
@@ -381,13 +375,19 @@ async function completeTVPairingByCode(code){
  if(!snap.exists)throw new Error('Không tìm thấy mã ghép đôi. Kiểm tra mã trên TV.');
  const d=snap.data()||{},expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
  if(d.code!==code||d.status!=='waiting'||expires<=Date.now())throw new Error('Mã ghép đôi đã hết hạn hoặc đã được sử dụng. Hãy tạo mã mới trên TV.');
- const householdRef=db.collection('households').doc(uid);
- await householdRef.set({ownerUid:uid,tvId:d.tvId,tvUid:d.tvUid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
- await householdRef.collection('settings').doc('tv').set({paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
- await pairRef.update({status:'paired',householdId:uid,phoneUid:uid,pairedAt:firebase.firestore.FieldValue.serverTimestamp()});
+ const householdId=d.householdId||uid,householdRef=db.collection('households').doc(householdId);
+ if(d.householdId){
+  const existing=await householdRef.get({source:'server'}),hd=existing.data()||{};
+  if(!existing.exists||hd.tvId!==d.tvId||hd.tvUid!==d.tvUid)throw new Error('Mã này không thuộc TV đã ghép nối.');
+ }else{
+  await householdRef.set({ownerUid:uid,tvId:d.tvId,tvUid:d.tvUid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  await householdRef.collection('settings').doc('tv').set({paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ }
+ await pairRef.update({status:'paired',householdId,phoneUid:uid,pairedAt:firebase.firestore.FieldValue.serverTimestamp()});
  const confirmed=await pairRef.get(),finalData=confirmed.data()||{};
- if(finalData.status!=='paired'||finalData.householdId!==uid)throw new Error('TV chưa xác nhận ghép đôi. Hãy thử lại.');
- localStorage.setItem('khtv_household_id',uid);
+ if(finalData.status!=='paired'||finalData.householdId!==householdId||finalData.phoneUid!==uid)throw new Error('TV chưa xác nhận ghép đôi. Hãy thử lại.');
+ await householdRef.collection('phones').doc(uid).set({phoneUid:uid,pairCode:code,createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ localStorage.setItem('khtv_household_id',householdId);
  const remote=document.getElementById('remotePanel');if(remote)remote.classList.remove('hidden');
  const status=document.getElementById('connectionStatus');if(status)status.textContent='Đã ghép đôi thành công với Kids Home TV.';
  document.getElementById('tvCodeStatus').textContent='Ghép đôi thành công!';
@@ -417,17 +417,16 @@ function refreshPhonePairingUI(){
  if(paired)watchTVAuthorizationRequests();
 }
 async function disconnectTVFromPhone(){
- const householdId=localStorage.getItem('khtv_household_id');
- if(!householdId)return;
- if(!confirm('Ngắt kết nối điện thoại khỏi TV này? Bạn sẽ cần ghép nối lại bằng mã mới.'))return;
+ const householdId=localStorage.getItem('khtv_household_id');if(!householdId)return;
+ if(!confirm('Ngắt kết nối điện thoại này khỏi TV? Các điện thoại khác vẫn giữ kết nối.'))return;
  try{
-  const {db}=await ensurePhoneFirebase();
-  await db.collection('households').doc(householdId).collection('settings').doc('tv').set({paired:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  const {db,uid}=await ensurePhoneFirebase();
+  if(uid!==householdId)await db.collection('households').doc(householdId).collection('phones').doc(uid).delete();
   localStorage.removeItem('khtv_household_id');localStorage.removeItem('khtv_auth_until');
   if(tvAuthorizationUnsubscribe){tvAuthorizationUnsubscribe();tvAuthorizationUnsubscribe=null;}
   refreshPhonePairingUI();
-  document.getElementById('tvCodeStatus').textContent='Đã ngắt kết nối. Hãy nhập mã mới trên TV để ghép nối lại.';
-  toast('Đã ngắt kết nối TV.');
+  document.getElementById('tvCodeStatus').textContent='Đã ngắt kết nối điện thoại này.';
+  toast('Đã ngắt kết nối điện thoại này khỏi TV.');
  }catch(e){toast('Không ngắt được kết nối: '+(e.message||e));}
 }
 let tvAuthorizationUnsubscribe=null;
@@ -525,7 +524,7 @@ async function saveTVTimeLimit(){
  try{
   status.textContent='Đang gửi cài đặt sang TV…';
   const {db,uid}=await ensurePhoneFirebase();
-  if(uid!==householdId)throw new Error('Tài khoản điện thoại không trùng với tài khoản đã ghép nối. Hãy ghép nối lại.');
+  const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});if(uid!==householdId&&!member.exists)throw new Error('Điện thoại này chưa được ghép nối với TV.');
   const minutes=Math.max(0,Math.floor(Number(document.getElementById('minutes').value)||0));
   await db.collection('households').doc(householdId).collection('settings').doc('tv').set({
    paired:true,dailyLimitMinutes:minutes,timerResetAt:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()
@@ -542,7 +541,7 @@ async function endTVViewingNow(){
  try{
   status.textContent='Đang gửi lệnh kết thúc thời gian xem…';
   const {db,uid}=await ensurePhoneFirebase();
-  if(uid!==householdId)throw new Error('Tài khoản điện thoại không trùng với TV đã ghép đôi.');
+  const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});if(uid!==householdId&&!member.exists)throw new Error('Điện thoại này chưa được ghép nối với TV.');
   await db.collection('households').doc(householdId).collection('settings').doc('tv').set({forceLockAt:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   status.textContent='Đã gửi lệnh khóa TV. Chỉ điện thoại mới có thể cấp thời gian xem mới.';
   toast('Đã yêu cầu khóa Kids Home TV.');
