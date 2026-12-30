@@ -649,17 +649,23 @@ function listenHousehold(householdId){
    if(remoteToken!==localStorage.getItem("khtv_last_remote_video_token")){
     localStorage.setItem("khtv_last_remote_video_token",remoteToken);
     if(d.remoteVideo.action==="play"&&/^[A-Za-z0-9_-]{11}$/.test(d.remoteVideo.videoId||"")){
-     const videoId=d.remoteVideo.videoId;
+     const videoId=d.remoteVideo.videoId,title=String(d.remoteVideo.title||"Video từ điện thoại"),thumbnail=String(d.remoteVideo.thumbnail||"");
      const statusRef=db.collection("households").doc(householdId).collection("settings").doc("tv");
      if(dailyLocked){
       statusRef.set({remoteVideoStatus:{requestId:remoteToken,status:"blocked",message:"TV đã hết thời gian xem.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được trạng thái TV:",e));
      }else{
+      const watchedAt=Date.now(),history=Array.isArray(d.tvWatchHistory)?d.tvWatchHistory:[];
+      const entry={videoId,title,thumbnail,watchedAt};
+      const nextHistory=[entry,...history.filter(v=>v.videoId!==videoId)].slice(0,15);
       $("playerWrap").classList.add("show");
       $("player").innerHTML='<iframe id="remoteVideoFrame" width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(videoId)+'?autoplay=1&rel=0&controls=1&playsinline=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-      statusRef.set({remoteVideoStatus:{requestId:remoteToken,status:"received",message:"TV đã nhận lệnh và mở trình phát.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được trạng thái TV:",e));
+      statusRef.set({tvCurrentVideo:{videoId,title,thumbnail,playing:true,startedAt:watchedAt},tvWatchHistory:nextHistory,remoteVideoStatus:{requestId:remoteToken,status:"received",message:"TV đã nhận lệnh và mở trình phát.",updatedAt:watchedAt}},{merge:true}).catch(e=>console.warn("Không lưu được lịch sử xem:",e));
       console.info("Kids Home TV: nhận lệnh phát video",videoId);
      }
-    }else if(d.remoteVideo.action==="stop"){closePlayer();}
+    }else if(d.remoteVideo.action==="stop"){
+     closePlayer();
+     db.collection("households").doc(householdId).collection("settings").doc("tv").set({tvCurrentVideo:{playing:false,stoppedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không cập nhật được trạng thái dừng:",e));
+    }
    }
   }
   if(Array.isArray(d.favorites)){favorites=d.favorites;localStorage.setItem("khtv_favorites",JSON.stringify(favorites));}
