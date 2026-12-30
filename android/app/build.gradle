@@ -30,9 +30,9 @@ android {
     }
 }
 
-// Use the exact same Kids Home TV logo as the web app's home-screen icon.
+// Use the original uploaded Kids Home TV logo at full 512px resolution.
 tasks.register('copyLauncherLogo', Copy) {
-    from('../../public/icons/apple-touch-icon.png')
+    from('../../public/icons/kids-home-tv-icon.png')
     into("$buildDir/generated/res/launcherIcon/mipmap-nodpi")
     rename { 'ic_launcher_logo.png' }
 }
