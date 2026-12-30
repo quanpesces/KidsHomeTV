@@ -180,8 +180,18 @@ let currentItems=[], player=null, db=null, firebaseAuth=null, firebaseReady=null
 localStorage.setItem("khtv_tv_id",tvId);
 
 const DAILY_LIMIT_KEY="khtv_daily_limit";
-let dailyLimitMinutes=Math.max(0,Number(localStorage.getItem(DAILY_LIMIT_KEY)||0));
-let sessionRemainingSeconds=dailyLimitMinutes*60,lastUsageTick=Date.now(),dailyLocked=false,warningShown=false,warningTimer=null;
+const DAILY_REMAINING_KEY="khtv_daily_remaining_seconds";
+const DAILY_LOCKED_KEY="khtv_daily_locked";
+const savedDailyLimit=Math.max(0,Number(localStorage.getItem(DAILY_LIMIT_KEY)||0));
+const savedDailyRemaining=Number(localStorage.getItem(DAILY_REMAINING_KEY));
+let dailyLimitMinutes=savedDailyLimit;
+let sessionRemainingSeconds=dailyLimitMinutes>0&&Number.isFinite(savedDailyRemaining)?Math.max(0,Math.min(dailyLimitMinutes*60,savedDailyRemaining)):dailyLimitMinutes*60;
+let lastUsageTick=Date.now(),dailyLocked=localStorage.getItem(DAILY_LOCKED_KEY)==="1"&&sessionRemainingSeconds<=0,warningShown=false,warningTimer=null;
+function persistDailyTimer(){
+ localStorage.setItem(DAILY_LIMIT_KEY,String(dailyLimitMinutes));
+ localStorage.setItem(DAILY_REMAINING_KEY,String(Math.max(0,sessionRemainingSeconds)));
+ localStorage.setItem(DAILY_LOCKED_KEY,dailyLocked?"1":"0");
+}
 function fmtClockSeconds(n){n=Math.max(0,Math.ceil(n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
 function applyDailyLimit(v){
  const next=Math.max(0,Math.floor(Number(v)||0));
@@ -189,6 +199,7 @@ function applyDailyLimit(v){
  dailyLimitMinutes=next;localStorage.setItem(DAILY_LIMIT_KEY,String(dailyLimitMinutes));
  if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);
  if(changed){sessionRemainingSeconds=dailyLimitMinutes*60;dailyLocked=false;warningShown=false;clearTimeout(warningTimer);$("dailyWarning").style.display="none";$("dailyLock").style.display="none";lastUsageTick=Date.now();}
+ persistDailyTimer();
  updateDailyTimerUI();
 }
 function updateDailyTimerUI(){
@@ -206,6 +217,7 @@ function tickSessionTimer(){
  const now=Date.now(),elapsed=Math.max(0,Math.min(2,(now-lastUsageTick)/1000));lastUsageTick=now;
  if(!dailyLocked&&document.visibilityState==="visible"&&dailyLimitMinutes>0)sessionRemainingSeconds=Math.max(0,sessionRemainingSeconds-elapsed);
  updateDailyTimerUI();
+ persistDailyTimer();
 }
 updateDailyTimerUI();
 function clock(){ $('clock').textContent=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}); }
@@ -467,7 +479,7 @@ $('searchInput').addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===22
 $('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;
 $('settings').onclick=()=>openTVSettings();
 $('saveDailyLimit').onclick=async()=>{
- const value=Number($("dailyLimitSelect").value)||0;applyDailyLimit(value);sessionRemainingSeconds=value*60;dailyLocked=false;warningShown=false;clearTimeout(warningTimer);$("dailyWarning").style.display="none";$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();
+ const value=Number($("dailyLimitSelect").value)||0;applyDailyLimit(value);sessionRemainingSeconds=value*60;dailyLocked=false;warningShown=false;clearTimeout(warningTimer);$("dailyWarning").style.display="none";$("dailyLock").style.display="none";lastUsageTick=Date.now();persistDailyTimer();updateDailyTimerUI();
  $("dailyLimitStatus").textContent="Đã lưu thời lượng "+(value?value+" phút":"không giới hạn")+".";
  const hid=localStorage.getItem("khtv_household_id");
  if(hid&&db){try{await db.collection("households").doc(hid).collection("settings").doc("tv").set({dailyLimitMinutes:value},{merge:true});$("dailyLimitStatus").textContent+=" Đã đồng bộ với điện thoại.";}catch(e){$("dailyLimitStatus").textContent+=" Chưa đồng bộ được với điện thoại: "+e.message;}}
