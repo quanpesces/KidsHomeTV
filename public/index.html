@@ -357,8 +357,13 @@ async function approveTVAction(authId){
  if(d.code!==authId)throw new Error('Mã trên TV không trùng với mã đang tra cứu. Hãy tạo mã mới.');
  if(d.status!=='waiting')throw new Error('Mã đã được dùng, bị hủy hoặc TV đã đóng yêu cầu. Hãy mở lại Cài đặt trên TV để lấy mã mới.');
  if(!['settings','unlock'].includes(d.purpose)||!d.tvId)throw new Error('Thông tin yêu cầu từ TV bị thiếu hoặc không hợp lệ. Hãy khởi động lại yêu cầu trên TV.');
- if(remembered&&remembered!==uid)throw new Error('Tài khoản đăng nhập của điện thoại không trùng với tài khoản đã ghép đôi. Hãy ngắt kết nối rồi ghép đôi lại.');
- if(d.householdId!==uid)throw new Error('Tài khoản điện thoại hiện tại không trùng với TV đã ghép đôi. Hãy ngắt kết nối và ghép đôi lại điện thoại với TV này.');
+ if(remembered&&remembered!==uid)throw new Error('Ứng dụng đang lưu một kết nối cũ khác. Hãy dùng chức năng Ngắt kết nối trước khi xác nhận mã.');
+ // Nếu iPhone/PWA đã mất phiên Firebase ẩn danh cũ, dùng mã đang hiển thị trực tiếp trên TV để khôi phục liên kết an toàn.
+ if(d.householdId!==uid){
+  const householdRef=db.collection('households').doc(uid);
+  await householdRef.set({ownerUid:uid,tvId:d.tvId,tvUid:d.tvUid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  await householdRef.collection('settings').doc('tv').set({paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ }
  await ref.update({status:'approved',approvedBy:uid,approvedAt:firebase.firestore.FieldValue.serverTimestamp()});
  const done=await ref.get(),final=done.data()||{};
  if(final.status!=='approved'||final.approvedBy!==uid)throw new Error('TV chưa nhận được xác nhận. Hãy thử lại.');
