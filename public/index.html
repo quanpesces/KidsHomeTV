@@ -684,7 +684,9 @@ async function watchTVAuthorizationRequests(){
    const lastApproved=Number(localStorage.getItem('khtv_last_auth_approved_at')||0);
    const pendingDoc=snap.docs.find(doc=>{const d=doc.data()||{};const created=d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0;return d.status==='waiting'&&['settings','unlock'].includes(d.purpose)&&created>lastApproved;});
    const pending=!!pendingDoc;
-   box.style.display='block';
+   // Tất cả điện thoại đã ghép đôi ẩn ô mặc định; chỉ hiện khi TV đang chờ mã xác nhận.
+   box.style.display=pending?'block':'none';
+   if(!pending)return;
    const codeInput=document.getElementById('tvPairCode'),submit=document.getElementById('tvCodeSubmit');
    if(pending){
     if(codeInput){codeInput.value='';codeInput.inputMode='numeric';codeInput.maxLength=6;codeInput.placeholder='Nhập mã xác nhận 6 số';}
