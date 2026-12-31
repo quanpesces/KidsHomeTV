@@ -592,7 +592,7 @@ function getPhoneDeviceName(){
  const ua=navigator.userAgent||'',platform=navigator.userAgentData?.platform||navigator.platform||'Điện thoại';
  const m=ua.match(/(SM-[A-Z0-9]+|Samsung Galaxy [^;)]+|Pixel [^;)]+|iPhone|iPad|Redmi [^;)]+|Mi [^;)]+)/i);
  const model=m?m[1]:(platform==='Android'?'Điện thoại Android':platform);
- const browser=/Edg\\//.test(ua)?'Edge':/CriOS|Chrome\\//.test(ua)?'Chrome':/Safari\\//.test(ua)?'Safari':'Trình duyệt';
+ const browser=/Edg\//.test(ua)?'Edge':/CriOS|Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Trình duyệt';
  return (model+' · '+browser).slice(0,80);
 }
 let phoneConnectionRequestUnsub=null,ownPhoneRequestUnsub=null;
