@@ -563,10 +563,15 @@ async function submitTVCode(){
  const input=document.getElementById('tvPairCode'),status=document.getElementById('tvCodeStatus'),code=(input?.value||'').trim();
  status.textContent='Đang kiểm tra mã…';
  try{
-  if(!/^tv_[A-Za-z0-9_-]{5,40}$/.test(code))throw new Error('Vui lòng nhập đầy đủ ID TV (bắt đầu bằng tv_).');
-  const {db}=await ensurePhoneFirebase();
+  if(/^\\d{6}$/.test(code)){
+   await approveTVAction(code);
+   status.textContent='Đã xác nhận thành công. TV sẽ mở Cài đặt.';
+   input.value='';
+   return;
+  }
+  if(!/^tv_[A-Za-z0-9_-]{5,40}$/.test(code))throw new Error('Nhập ID TV bắt đầu bằng tv_ để ghép nối, hoặc mã xác nhận gồm 6 chữ số khi TV yêu cầu.');
   await completeTVPairingByCode(code);
-  status.textContent='Thao tác thành công.';input.value='';
+  status.textContent='Ghép nối thành công.';input.value='';
   refreshPhonePairingUI();
  }catch(e){status.textContent=e.message||String(e);}
 }
@@ -602,10 +607,23 @@ async function watchTVAuthorizationRequests(){
   const householdId=localStorage.getItem('khtv_household_id');if(!householdId)return; tvAuthorizationUnsubscribe=db.collection('tv_authorizations').where('householdId','==',householdId).onSnapshot(snap=>{
    const box=document.getElementById('tvCodeBox');
    if(!box||!localStorage.getItem('khtv_household_id'))return;
-   const lastApproved=Number(localStorage.getItem('khtv_last_auth_approved_at')||0);const pending=snap.docs.some(doc=>{const d=doc.data()||{};const created=d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0;return d.status==='waiting'&&['settings','unlock'].includes(d.purpose)&&created>lastApproved;});
+   const lastApproved=Number(localStorage.getItem('khtv_last_auth_approved_at')||0);
+   const pendingDoc=snap.docs.find(doc=>{const d=doc.data()||{};const created=d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0;return d.status==='waiting'&&['settings','unlock'].includes(d.purpose)&&created>lastApproved;});
+   const pending=!!pendingDoc;
    box.style.display=pending?'block':'none';
-   if(!pending){const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';}
-   if(pending){document.getElementById('tvCodeHelp').textContent='TV đang yêu cầu xác nhận phụ huynh để mở Cài đặt. Nhập mã 6 số đang hiển thị trên TV.';box.scrollIntoView({behavior:'smooth',block:'center'});}
+   const codeInput=document.getElementById('tvPairCode'),submit=document.getElementById('tvCodeSubmit');
+   if(pending){
+    if(codeInput){codeInput.value='';codeInput.inputMode='numeric';codeInput.maxLength=6;codeInput.placeholder='Nhập mã xác nhận 6 số';}
+    if(submit)submit.textContent='Xác nhận';
+    document.querySelector('#tvCodeBox strong').textContent='🔐 Xác nhận mở Cài đặt TV';
+    document.getElementById('tvCodeHelp').textContent='TV đang yêu cầu xác nhận phụ huynh. Nhập mã 6 số đang hiển thị trên TV.';
+    box.scrollIntoView({behavior:'smooth',block:'center'});
+   }else{
+    if(codeInput){codeInput.value='';codeInput.inputMode='text';codeInput.maxLength=64;codeInput.placeholder='Ví dụ: tv_abc123xyz';}
+    if(submit)submit.textContent='Ghép nối';
+    document.querySelector('#tvCodeBox strong').textContent='📺 Ghép nối bằng ID TV';
+    document.getElementById('tvCodeHelp').textContent='Nhập ID thiết bị đầy đủ đang hiển thị cạnh logo Kids Home TV.';
+   }
   },e=>console.warn('TV authorization listener:',e));
  }catch(e){console.warn('Không theo dõi được yêu cầu xác nhận TV:',e);}
 }
