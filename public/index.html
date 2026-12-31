@@ -504,7 +504,7 @@ async function approveTVAction(authId){
  localStorage.setItem('khtv_auth_until',String(Date.now()+180000));
  localStorage.setItem('khtv_last_auth_approved_at',String(Date.now()));
  localStorage.setItem('khtv_household_id',householdId);
- const codeBox=document.getElementById('tvCodeBox');if(codeBox)codeBox.style.display='block';
+ const codeBox=document.getElementById('tvCodeBox');if(codeBox)codeBox.style.display='none';
  const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';
  document.getElementById('tvCodeStatus').textContent='Đã xác nhận thành công.';
  toast(d.purpose==='settings'?'Đã xác nhận mở Cài đặt trên TV.':'Đã xác nhận mở khóa TV.');
@@ -652,7 +652,7 @@ document.addEventListener('click',e=>{
 function refreshPhonePairingUI(){
  const paired=!!localStorage.getItem('khtv_household_id');
  const box=document.getElementById('tvCodeBox'),btn=document.getElementById('phoneDisconnectTV');
- if(box)box.style.display='block';
+ if(box)box.style.display=paired?'none':'block';
  if(btn)btn.style.display=paired?'block':'none';
  const remote=document.getElementById('remotePanel');
  if(remote)remote.classList.toggle('hidden',!paired);
