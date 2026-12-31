@@ -333,7 +333,7 @@ async function disconnectTV(){
  try{
   const ready=await (firebaseReady||Promise.resolve(false));
   if(!ready||!db)throw new Error("TV chưa kết nối được Firebase.");
-  await db.collection("households").doc(householdId).collection("settings").doc("tv").set({paired:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  await db.collection("households").doc(householdId).collection('devices').doc(tvId).collection('settings').doc('main').set({paired:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   clearTVPairing("Đã ngắt kết nối điện thoại. Có thể ghép nối lại bằng mã 6 số mới.");
  }catch(e){$("pairingStatus").textContent="Không ngắt được kết nối: "+(e.message||e);}
 }
@@ -461,13 +461,14 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
   }finally{homeVideoLoading=false;}
 }
 
+function tvDeviceStateRef(householdId){return db.collection("households").doc(householdId).collection("devices").doc(tvId).collection("settings").doc("main");}
 function syncTVCurrentVideo(v,playing){
  try{
   const householdId=localStorage.getItem("khtv_household_id");if(!db||!householdId)return;
   const id=String(v?.id||"");if(!/^[A-Za-z0-9_-]{11}$/.test(id))return;
   const title=String(v?.title||"Video").slice(0,180);
   const thumbnail=String(v?.thumb||v?.thumbnail||"").slice(0,1000);
-  const now=Date.now(),ref=db.collection("households").doc(householdId).collection("settings").doc("tv");
+  const now=Date.now(),ref=db.collection("households").doc(householdId).collection('devices').doc(tvId).collection('settings').doc('main');
   const current={videoId:id,title,thumbnail,playing:!!playing,updatedAt:now};
   const update={tvCurrentVideo:current,remoteVideoStatus:{requestId:"tv-local-"+now,status:"received",message:"TV cập nhật trạng thái video.",updatedAt:now}};
   if(playing){
@@ -616,6 +617,7 @@ async function createPairing(){
       if(d.status==="paired"&&d.householdId){
         $('pairStatus').innerHTML='<span class="status">Đã kết nối điện thoại thành công. Đang trở về trang chủ…</span>';
         localStorage.setItem("khtv_household_id",d.householdId);
+        localStorage.setItem("khtv_tv_id",tvId);
         listenHousehold(d.householdId);
         if(pairListener){pairListener();pairListener=null;}
         setTimeout(()=>{closePair();$('settingsPanel').classList.remove("show");},1600);
@@ -630,7 +632,7 @@ async function createPairing(){
 function listenHousehold(householdId){
  if(!db)return;
  if(householdListener){householdListener();householdListener=null;}
- householdListener=db.collection("households").doc(householdId).collection("settings").doc("tv").onSnapshot(s=>{
+ householdListener=db.collection("households").doc(householdId).collection('devices').doc(tvId).collection('settings').doc('main').onSnapshot(s=>{
   if(!s.exists)return;const d=s.data()||{};
   if(d.paired===false&&localStorage.getItem("khtv_household_id")===householdId){
    clearTVPairing("Điện thoại đã ngắt kết nối. Hãy ghép nối lại bằng mã 6 số mới.");return;
@@ -665,7 +667,7 @@ function listenHousehold(householdId){
     localStorage.setItem("khtv_last_remote_video_token",remoteToken);
     if(d.remoteVideo.action==="play"&&/^[A-Za-z0-9_-]{11}$/.test(d.remoteVideo.videoId||"")){
      const videoId=d.remoteVideo.videoId,title=String(d.remoteVideo.title||"Video từ điện thoại"),thumbnail=String(d.remoteVideo.thumbnail||"");
-     const statusRef=db.collection("households").doc(householdId).collection("settings").doc("tv");
+     const statusRef=db.collection("households").doc(householdId).collection('devices').doc(tvId).collection('settings').doc('main');
      if(dailyLocked){
       statusRef.set({remoteVideoStatus:{requestId:remoteToken,status:"blocked",message:"TV đã hết thời gian xem.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được trạng thái TV:",e));
      }else{
@@ -685,14 +687,14 @@ function listenHousehold(householdId){
       frame.contentWindow.postMessage(JSON.stringify({event:"command",func:command,args:[]}),"https://www.youtube.com");
       const playing=d.remoteVideo.action==="resume";
       const current=d.tvCurrentVideo||{};
-      db.collection("households").doc(householdId).collection("settings").doc("tv").set({tvCurrentVideo:{...current,playing,updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không cập nhật được trạng thái phát:",e));
-      db.collection("households").doc(householdId).collection("settings").doc("tv").set({remoteVideoStatus:{requestId:remoteToken,status:"received",message:playing?"TV tiếp tục phát video.":"TV đã tạm dừng video.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được phản hồi điều khiển:",e));
+      db.collection("households").doc(householdId).collection('devices').doc(tvId).collection('settings').doc('main').set({tvCurrentVideo:{...current,playing,updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không cập nhật được trạng thái phát:",e));
+      db.collection("households").doc(householdId).collection('devices').doc(tvId).collection('settings').doc('main').set({remoteVideoStatus:{requestId:remoteToken,status:"received",message:playing?"TV tiếp tục phát video.":"TV đã tạm dừng video.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được phản hồi điều khiển:",e));
      }else{
-      db.collection("households").doc(householdId).collection("settings").doc("tv").set({remoteVideoStatus:{requestId:remoteToken,status:"blocked",message:"TV hiện không có video đang mở.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được phản hồi điều khiển:",e));
+      db.collection("households").doc(householdId).collection('devices').doc(tvId).collection('settings').doc('main').set({remoteVideoStatus:{requestId:remoteToken,status:"blocked",message:"TV hiện không có video đang mở.",updatedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không gửi được phản hồi điều khiển:",e));
      }
     }else if(d.remoteVideo.action==="stop"){
      closePlayer();
-     db.collection("households").doc(householdId).collection("settings").doc("tv").set({tvCurrentVideo:{playing:false,stoppedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không cập nhật được trạng thái dừng:",e));
+     db.collection("households").doc(householdId).collection('devices').doc(tvId).collection('settings').doc('main').set({tvCurrentVideo:{playing:false,stoppedAt:Date.now()}},{merge:true}).catch(e=>console.warn("Không cập nhật được trạng thái dừng:",e));
     }
    }
   }
