@@ -84,6 +84,11 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 .player-x{position:absolute;top:calc(18px + env(safe-area-inset-top));left:18px;right:auto;transform:none;z-index:110;width:46px;height:46px;border:1px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #playerWrap.show .player-x.visible{opacity:1;visibility:visible;pointer-events:auto}
 .player-x:focus{outline:3px solid #9bd4ff;outline-offset:2px}
+.player-nav{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:10001;display:flex;gap:14px;align-items:center}
+.player-nav button{min-width:58px;height:52px;padding:0 18px;border:1px solid #ffffff88;border-radius:14px;background:#101b2bef;color:#fff;font-size:25px;font-weight:900;box-shadow:0 3px 12px #0008}
+.player-nav button:disabled{opacity:.35;cursor:default}
+.player-nav button:focus{outline:3px solid #9bd4ff;outline-offset:2px}
+#playerNavStatus{font-size:14px;font-weight:800;color:#fff;text-shadow:0 2px 4px #000;min-width:54px;text-align:center}
 .playerbar{display:none!important}
 #pairPanel,#settingsPanel,#googleLoginPanel{position:fixed;inset:0;z-index:30;background:#06101ef5;display:none;align-items:center;justify-content:center}#googleLoginPanel.show{display:flex}
 #pairPanel.show,#settingsPanel.show{display:flex}
@@ -180,7 +185,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
   <div class="searchrow"><input id="searchInput" type="text" lang="vi" inputmode="text" placeholder="Tìm video YouTube..." autocomplete="off" spellcheck="false"><button type="button" id="searchGo">Tìm kiếm</button></div>
   <div class="results" id="results"></div>
 </div>
-<div id="playerWrap"><div id="player"></div><div id="youtubeCornerShield" aria-hidden="true"></div><div id="youtubeBrandShield" aria-hidden="true"></div><div id="playerTimeBadge">Còn lại: --:--</div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
+<div id="playerWrap"><div id="player"></div><div id="youtubeCornerShield" aria-hidden="true"></div><div id="youtubeBrandShield" aria-hidden="true"></div><div id="playerTimeBadge">Còn lại: --:--</div><div class="player-nav" id="playerNav"><button type="button" id="playerPrev" aria-label="Bài trước" title="Bài trước">⏮</button><span id="playerNavStatus">0/0</span><button type="button" id="playerNext" aria-label="Bài tiếp theo" title="Bài tiếp theo">⏭</button></div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
 <div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại với TV</h2><p>Trên điện thoại, nhập ID thiết bị đầy đủ hiển thị bên dưới để liên kết đúng TV này.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><p class="pair-note">Lưu ý: Đây là ghép đôi Kids Home TV, không phải đăng nhập tài khoản Google/YouTube và không kích hoạt YouTube Premium.</p><button class="action" id="pairClose">Đóng</button></div></div>
 <div id="googleLoginPanel"><div class="dialog"><h2>Đăng nhập Google</h2><p>Quét mã QR bằng điện thoại hoặc mở địa chỉ xác nhận, sau đó nhập mã hiển thị bên dưới.</p><div id="googleQr" style="background:white;padding:14px;width:190px;height:190px;margin:18px auto"></div><div class="code" id="googleUserCode">--------</div><p id="googleLoginStatus">Đang tạo mã đăng nhập…</p><p class="pair-note">Đăng nhập này xác nhận tài khoản Google trong Kids Home TV. Không đăng nhập phiên YouTube chính thức và không kích hoạt YouTube Premium.</p><button class="close" id="googleLoginClose">Đóng</button></div></div><div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần ghép đôi với ứng dụng điện thoại.</p><div style="margin:18px auto;padding:16px;background:#1b2a3e;border-radius:14px;max-width:560px"><label for="dailyLimitSelect" style="display:block;font-size:18px;font-weight:800;margin-bottom:10px">Thời lượng xem mỗi lần mở ứng dụng</label><input id="dailyLimitSelect" type="number" min="0" max="1440" step="1" inputmode="numeric" placeholder="Nhập số phút (ví dụ: 35)" style="font-size:20px;padding:10px 14px;border-radius:10px;background:#fff;color:#111;width:100%"><p style="font-size:14px;color:#c4d0df;margin:8px 0 0">Nhập số phút tùy ý từ 1 đến 1440. Nhập 0 để không giới hạn.</p><button class="action" id="saveDailyLimit" style="margin-top:12px">Lưu thời gian</button><p id="dailyLimitStatus" style="font-size:14px;margin:8px 0 0">Thời gian được đồng bộ với điện thoại đã ghép nối.</p></div><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><p id="pairingStatus" style="font-size:15px;color:#aebdd0;margin:10px 0"></p><button class="action" id="disconnectTV" style="background:#9b3540;margin-top:10px;display:none">Ngắt kết nối điện thoại</button><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><button class="action" id="showGoogleLogin">Đăng nhập Google</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
@@ -196,7 +201,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 // Chỉ loại YouTube Shorts; video thường ngắn dưới 3 phút vẫn được phát.
 const $ = id => document.getElementById(id);
 let favorites = JSON.parse(localStorage.getItem("khtv_favorites")||"[]");
-let currentItems=[], player=null, db=null, firebaseAuth=null, firebaseReady=null, pairCode="", pairListener=null, householdListener=null, tvId=localStorage.getItem("khtv_tv_id")||("tv_"+Math.random().toString(36).slice(2,11));
+let currentItems=[], homeVideoItems=[], playbackQueue=[], playbackIndex=-1, player=null, db=null, firebaseAuth=null, firebaseReady=null, pairCode="", pairListener=null, householdListener=null, tvId=localStorage.getItem("khtv_tv_id")||("tv_"+Math.random().toString(36).slice(2,11));
 localStorage.setItem("khtv_tv_id",tvId);
 const tvBadge=document.getElementById("tvDeviceIdBadge");if(tvBadge)tvBadge.textContent="ID: "+tvId;
 
@@ -411,7 +416,7 @@ async function searchYouTube(query){
 }
 function renderResults(){
   $('results').innerHTML=currentItems.length?currentItems.map((v,i)=>`<button class="result" data-index="${i}"><img src="${v.thumb}"><b>${safeText(v.title)}</b><small>${safeText(v.channel)} · ${fmtDuration(v.durationSeconds)}</small></button>`).join(""):"<p>Không có kết quả phù hợp. Chỉ YouTube Shorts bị lọc; video thường mọi độ dài đều được hiển thị.</p>";
-  $('results').querySelectorAll(".result").forEach(b=>b.addEventListener("click",()=>playItem(currentItems[+b.dataset.index])));
+  $('results').querySelectorAll(".result").forEach(b=>b.addEventListener("click",()=>playItem(currentItems[+b.dataset.index],currentItems)));
 }
 
 let homeVideoPageToken="";
@@ -429,7 +434,7 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
   }
   if(homeVideoLoading||(!reset&&homeVideoEnd))return;
   if(reset){
-    homeVideoQuery=query;homeVideoPageToken="";homeVideoSeen=new Set();homeVideoEnd=false;
+    homeVideoQuery=query;homeVideoPageToken="";homeVideoSeen=new Set();homeVideoEnd=false;homeVideoItems=[];
     box.innerHTML='';
   }
   homeVideoLoading=true;
@@ -462,10 +467,11 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
         const channelId=v.snippet?.channelId||"";
         const item={id:v.id,title:v.snippet?.title||"Video thiếu nhi",channel:v.snippet?.channelTitle||"",channelId,thumb:(thumbs.high||thumbs.medium||thumbs.default||{}).url||"",durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
         if(!item.thumb)continue;
+        homeVideoItems.push(item);
         const card=document.createElement("div");
         card.className="video";
         card.innerHTML='<button class="home-video-open" type="button" aria-label="Phát video trong Kids Home TV"><span class="thumb"><img loading="lazy" src="'+safeText(item.thumb)+'" alt=""></span><span class="vtitle">'+safeText(item.title)+'</span></button><div class="home-channel-row"><button class="home-channel-avatar-link" type="button" aria-label="Xem video của kênh này trong Kids Home TV"><span class="home-channel-avatar">▶</span></button><button class="vchannel home-channel-link" type="button">'+safeText(item.channel)+'</button></div>';
-        card.querySelector(".home-video-open").addEventListener("click",()=>playItem(item));
+        card.querySelector(".home-video-open").addEventListener("click",()=>playItem(item,homeVideoItems));
         const openChannelInsideApp=()=>{openScreen("Video của kênh: "+item.channel);$("searchInput").value=item.channel;searchYouTube(item.channel);};
         card.querySelector(".home-channel-avatar-link").addEventListener("click",openChannelInsideApp);
         card.querySelector(".home-channel-link").addEventListener("click",openChannelInsideApp);
@@ -502,10 +508,25 @@ function syncTVCurrentVideo(v,playing){
   }else ref.set(update,{merge:true}).catch(e=>console.warn("Không đồng bộ được trạng thái TV:",e));
  }catch(e){console.warn("TV playback sync:",e);}
 }
-function playItem(v){
+function updatePlayerNavigation(){
+ const prev=$("playerPrev"),next=$("playerNext"),status=$("playerNavStatus");
+ const total=playbackQueue.length,index=playbackIndex;
+ if(prev)prev.disabled=index<=0;
+ if(next)next.disabled=index<0||index>=total-1;
+ if(status)status.textContent=total&&index>=0?(index+1)+"/"+total:"—";
+ const nav=$("playerNav");if(nav)nav.style.display=total>1?"flex":"none";
+}
+function playAdjacent(step){
+ const nextIndex=playbackIndex+step;
+ if(nextIndex<0||nextIndex>=playbackQueue.length)return;
+ playItem(playbackQueue[nextIndex],playbackQueue,nextIndex);
+}
+function playItem(v,queue=null,index=null){
   if(dailyLocked){$("dailyLock").style.display="flex";return;}
   if(!v||isShort(v)){alert("Nội dung Shorts không được phát trong Kids Home TV.");return;}
   const id=v.id||new URL(v.url).searchParams.get("v");
+  if(Array.isArray(queue)){playbackQueue=queue;playbackIndex=index===null?Math.max(0,queue.findIndex(x=>x.id===id)):index;}else{playbackQueue=[v];playbackIndex=0;}
+  updatePlayerNavigation();
   clearTimeout(playerEndTimer);
   $('playerWrap').classList.add("show");
   $('player').innerHTML=`<iframe id="khtvYoutubePlayer" width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&rel=0&iv_load_policy=3&modestbranding=1&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
@@ -514,7 +535,7 @@ function playItem(v){
   const duration=Number(v.durationSeconds||0);
   if(Number.isFinite(duration)&&duration>0)playerEndTimer=setTimeout(()=>{if(window.currentTVPlayingVideo?.id===id)closePlayer();},(duration+1.5)*1000);
 }
-function closePlayer(){clearTimeout(playerXTimer);clearTimeout(playerEndTimer);playerEndTimer=null;$('playerWrap').classList.remove("show");$('playerClose').classList.remove("visible");$('player').innerHTML="";const current=window.currentTVPlayingVideo;if(current)syncTVCurrentVideo(current,false);window.currentTVPlayingVideo=null;}
+function closePlayer(){playbackQueue=[];playbackIndex=-1;updatePlayerNavigation();clearTimeout(playerXTimer);clearTimeout(playerEndTimer);playerEndTimer=null;$('playerWrap').classList.remove("show");$('playerClose').classList.remove("visible");$('player').innerHTML="";const current=window.currentTVPlayingVideo;if(current)syncTVCurrentVideo(current,false);window.currentTVPlayingVideo=null;}
 let playerXTimer;
 let playerEndTimer=null;
 function showPlayerX(){const wrap=$('playerWrap');if(!wrap.classList.contains("show"))return;const btn=$('playerClose');btn.classList.add("visible");clearTimeout(playerXTimer);playerXTimer=setTimeout(()=>btn.classList.remove("visible"),2200);}
@@ -525,7 +546,7 @@ $('searchGo').onclick=(e)=>{e.preventDefault();e.stopPropagation();searchYouTube
 $('homeSearchGo').onclick=(e)=>{e.preventDefault();e.stopPropagation();openScreen("Kết quả tìm kiếm YouTube");$('searchInput').value=$('homeSearchInput').value;searchYouTube($('homeSearchInput').value.trim());return false;};
 $('homeSearchInput').addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();e.stopPropagation();$('homeSearchGo').click();}});
 $('searchInput').addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();e.stopPropagation();$('searchGo').click();}});
-$('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;
+$('screenClose').onclick=closeScreen;$('playerClose').onclick=closePlayer;$('playerPrev').onclick=()=>playAdjacent(-1);$('playerNext').onclick=()=>playAdjacent(1);
 $('settings').onclick=()=>openTVSettings();
 $('saveDailyLimit').onclick=async()=>{
  const status=$("dailyLimitStatus"),raw=String($("dailyLimitSelect").value??"").trim();
