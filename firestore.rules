@@ -80,6 +80,26 @@ service cloud.firestore {
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt']);
     allow delete: if request.auth != null && request.auth.uid == phoneUid;
    }
+  match /households/{householdId}/devices/{deviceId} {
+   allow get, list: if isHouseholdMember(householdId) || (request.auth != null && resource.data.tvUid == request.auth.uid);
+   allow create: if isHouseholdMember(householdId)
+    && request.resource.data.deviceId == deviceId
+    && request.resource.data.keys().hasOnly(['deviceId','name','platform','tvUid','paired','pairedAt','updatedAt']);
+   allow update: if isHouseholdMember(householdId)
+    && request.resource.data.deviceId == resource.data.deviceId
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','paired','updatedAt']);
+   allow delete: if false;
+   match /settings/{settingId} {
+    allow get: if isHouseholdMember(householdId) || (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)/devices/$(deviceId)).data.tvUid == request.auth.uid);
+    allow list: if false;
+    allow create, update: if settingId == 'main' && (
+      isHouseholdMember(householdId) ||
+      (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)/devices/$(deviceId)).data.tvUid == request.auth.uid
+       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remoteVideoStatus','tvCurrentVideo','tvWatchHistory']))
+    );
+    allow delete: if false;
+   }
+  }
    match /settings/{settingId} {
     allow get: if request.auth != null && (isHouseholdMember(householdId) ||
      get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
