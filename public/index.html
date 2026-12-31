@@ -576,7 +576,20 @@ async function completeTVPairingByCode(code){
   const existing=await householdRef.collection('phones').doc(uid).get({source:'server'});
   if(existing.exists){localStorage.setItem('khtv_household_id',householdId);localStorage.setItem('khtv_selected_tv_id',d.tvId||code);refreshPhonePairingUI();return;}
   const deviceName=getPhoneDeviceName(),reqRef=db.collection('tv_connection_requests').doc(uid);
-  await reqRef.set({householdId,requesterUid:uid,deviceName,tvId:d.tvId||code,status:'waiting',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  const priorReq=await reqRef.get({source:'server'});
+  if(priorReq.exists){
+   const prior=priorReq.data()||{};
+   if(prior.householdId!==householdId||prior.requesterUid!==uid)throw new Error('Yêu cầu kết nối cũ không khớp TV này. Hãy liên hệ điện thoại quản lý chính.');
+   if(prior.status==='waiting'){
+    localStorage.setItem('khtv_pending_connection_request',uid);
+    watchOwnPhoneConnectionRequest(householdId,uid);
+    const pendingStatus=document.getElementById('tvCodeStatus');if(pendingStatus)pendingStatus.textContent='Yêu cầu đã được gửi trước đó. Đang chờ điện thoại quản lý chính xác nhận.';
+    toast('Yêu cầu kết nối đang chờ duyệt.');return;
+   }
+   await reqRef.update({status:'waiting',deviceName,tvId:d.tvId||code,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  }else{
+   await reqRef.set({householdId,requesterUid:uid,deviceName,tvId:d.tvId||code,status:'waiting',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  }
   localStorage.setItem('khtv_pending_connection_request',uid);
   watchOwnPhoneConnectionRequest(householdId,uid);
   const st=document.getElementById('tvCodeStatus');if(st)st.textContent='Đã gửi yêu cầu kết nối. Hãy chờ điện thoại quản lý chính xác nhận.';
