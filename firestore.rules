@@ -139,6 +139,19 @@ service cloud.firestore {
     && request.resource.data.keys().hasOnly(['ownerUid','tvId','tvUid','createdAt','updatedAt']);
    allow delete: if false;
 
+   match /youtube_search_cache/{cacheId} {
+    allow get, list: if isHouseholdMember(householdId) ||
+     (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
+    allow create, update: if (isHouseholdMember(householdId) ||
+     (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid))
+     && request.resource.data.keys().hasOnly(['items','nextPageToken','queryKey','createdAtMs','expiresAtMs','leaseUntilMs','ownerToken'])
+     && request.resource.data.items is list && request.resource.data.items.size() <= 25
+     && request.resource.data.nextPageToken is string && request.resource.data.queryKey is string
+     && request.resource.data.createdAtMs is number && request.resource.data.expiresAtMs is number
+     && request.resource.data.leaseUntilMs is number && request.resource.data.ownerToken is string;
+    allow delete: if false;
+   }
+
    match /phones/{phoneUid} {
     allow get: if request.auth != null && (request.auth.uid == phoneUid ||
      get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
