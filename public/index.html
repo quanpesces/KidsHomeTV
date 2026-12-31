@@ -513,7 +513,9 @@ async function createHouseAccount(){
   if(!user||!user.isAnonymous)throw new Error('Điện thoại này đã có tài khoản. Hãy dùng Đăng nhập nếu muốn chuyển sang tài khoản khác.');
   const credential=firebase.auth.EmailAuthProvider.credential(email,password);
   await user.linkWithCredential(credential);
-  localStorage.setItem('khtv_household_id',uid);
+  const homeId=localStorage.getItem('khtv_household_id')||uid;
+  await firebase.firestore().collection('user_home_links').doc(uid).set({householdId:homeId,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  localStorage.setItem('khtv_household_id',homeId);
   refreshHouseAccountUI();refreshPhonePairingUI();
   houseAccountMessage('Đã tạo tài khoản quản trị và giữ nguyên ID nhà hiện tại.');
  }catch(e){houseAccountMessage(e.message||String(e),true);}
@@ -526,7 +528,10 @@ async function loginHouseAccount(){
   if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
   await auth.signInWithEmailAndPassword(email,password);
   const uid=auth.currentUser.uid;
-  localStorage.setItem('khtv_household_id',uid);
+  const link=await firebase.firestore().collection('user_home_links').doc(uid).get({source:'server'});
+  if(!link.exists||!link.data().householdId)throw new Error('Tài khoản chưa được liên kết với một nhà. Hãy đăng ký trên điện thoại đã ghép nối trước.');
+  const homeId=link.data().householdId;
+  localStorage.setItem('khtv_household_id',homeId);
   if(window.phoneTVStateListener){window.phoneTVStateListener();window.phoneTVStateListener=null;}
   refreshHouseAccountUI();refreshPhonePairingUI();listenPhoneTVState();
   houseAccountMessage('Đăng nhập thành công. Đang mở dữ liệu nhà đã liên kết.');
