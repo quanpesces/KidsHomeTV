@@ -573,7 +573,8 @@ async function completeTVPairingByCode(code){
 }
 async function submitTVCode(){
  const input=document.getElementById('tvPairCode'),status=document.getElementById('tvCodeStatus'),code=(input?.value||'').trim();
- status.textContent='Đang kiểm tra mã…';
+ if(!code){if(status)status.textContent='Vui lòng nhập ID TV (bắt đầu bằng tv_) hoặc mã xác nhận 6 số.';input?.focus();return;}
+ if(status)status.textContent='Đang kiểm tra mã…';
  try{
   if(/^\d{6}$/.test(code)){
    await approveTVAction(code);
@@ -701,7 +702,7 @@ async function watchTVAuthorizationRequests(){
  }catch(e){console.warn('Không theo dõi được yêu cầu xác nhận TV:',e);}
 }
 document.getElementById('phoneDisconnectTV')?.addEventListener('click',disconnectTVFromPhone);
-document.getElementById('tvCodeSubmit')?.addEventListener('click',submitTVCode);document.getElementById('tvPairCode')?.addEventListener('keydown',e=>{if(e.key==='Enter')submitTVCode();});
+const pairButton=document.getElementById('tvCodeSubmit'),pairInput=document.getElementById('tvPairCode');if(pairButton&&!pairButton.dataset.bound){pairButton.addEventListener('click',submitTVCode);pairButton.dataset.bound='1';}if(pairInput&&!pairInput.dataset.bound){pairInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitTVCode();}});pairInput.addEventListener('input',()=>{const st=document.getElementById('tvCodeStatus');if(st)st.textContent='';});pairInput.dataset.bound='1';}
 document.getElementById('qrScanButton')?.addEventListener('click',()=>{
  const modal=document.getElementById('qrModal');
  const help=document.getElementById('qrHelp');
