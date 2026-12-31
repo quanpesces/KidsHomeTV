@@ -419,7 +419,7 @@ input:focus,input:active,select:focus,textarea:focus{
 <div class="connect-row"><input aria-label="Địa chỉ IP tivi" id="tvip" inputmode="decimal" placeholder="IP tivi (ví dụ 192.168.1.25)"/><button class="primary" onclick="connectTV()">Kết nối</button></div>
 
 <div class="status" id="connectionStatus">Chưa kết nối</div>
-<div id="tvCodeBox" style="display:none;margin-top:16px;padding:16px;background:#f1f4ff;border:1px solid #d8e0ff;border-radius:16px">
+<div id="tvCodeBox" style="display:block;margin-top:16px;padding:16px;background:#f1f4ff;border:1px solid #d8e0ff;border-radius:16px">
 <strong style="display:block;color:#203b8b;margin-bottom:6px">📺 Ghép nối bằng ID TV</strong>
 <p class="sub" id="tvCodeHelp" style="margin:0 0 10px">Nhập ID thiết bị đầy đủ đang hiển thị cạnh logo Kids Home TV.</p>
 <div class="connect-row"><input id="tvPairCode" type="text" inputmode="text" autocomplete="off" maxlength="64" placeholder="Ví dụ: tv_abc123xyz"/><button class="primary" id="tvCodeSubmit" type="button">Ghép nối</button></div>
@@ -504,7 +504,7 @@ async function approveTVAction(authId){
  localStorage.setItem('khtv_auth_until',String(Date.now()+180000));
  localStorage.setItem('khtv_last_auth_approved_at',String(Date.now()));
  localStorage.setItem('khtv_household_id',householdId);
- const codeBox=document.getElementById('tvCodeBox');if(codeBox)codeBox.style.display='none';
+ const codeBox=document.getElementById('tvCodeBox');if(codeBox)codeBox.style.display='block';
  const codeInput=document.getElementById('tvPairCode');if(codeInput)codeInput.value='';
  document.getElementById('tvCodeStatus').textContent='Đã xác nhận thành công.';
  toast(d.purpose==='settings'?'Đã xác nhận mở Cài đặt trên TV.':'Đã xác nhận mở khóa TV.');
@@ -683,7 +683,7 @@ async function watchTVAuthorizationRequests(){
    const lastApproved=Number(localStorage.getItem('khtv_last_auth_approved_at')||0);
    const pendingDoc=snap.docs.find(doc=>{const d=doc.data()||{};const created=d.createdAt&&d.createdAt.toMillis?d.createdAt.toMillis():0;return d.status==='waiting'&&['settings','unlock'].includes(d.purpose)&&created>lastApproved;});
    const pending=!!pendingDoc;
-   box.style.display=pending?'block':'none';
+   box.style.display='block';
    const codeInput=document.getElementById('tvPairCode'),submit=document.getElementById('tvCodeSubmit');
    if(pending){
     if(codeInput){codeInput.value='';codeInput.inputMode='numeric';codeInput.maxLength=6;codeInput.placeholder='Nhập mã xác nhận 6 số';}
