@@ -421,14 +421,29 @@ let homeVideoLoading=false;
 let homeVideoQuery="video thiếu nhi hoạt hình vui nhộn";
 let homeVideoSeen=new Set();
 let homeVideoEnd=false;
+function homeVideoCacheKey(query){return "khtv_home_videos_v1_"+String(query||"").trim().toLocaleLowerCase();}
+function renderCachedHomeVideos(items,box,status){
+  for(const item of items){
+    if(!item||!item.id||box.querySelector('[data-home-video-id="'+item.id+'"]'))continue;
+    const card=document.createElement("div");card.className="video";card.dataset.homeVideoId=item.id;
+    card.innerHTML='<button class="home-video-open" type="button" aria-label="Phát video trong Kids Home TV"><span class="thumb"><img loading="lazy" src="'+safeText(item.thumb||"")+'" alt=""></span><span class="vtitle">'+safeText(item.title||"Video")+'</span></button><div class="home-channel-row"><button class="home-channel-avatar-link" type="button" aria-label="Xem video của kênh này trong Kids Home TV"><span class="home-channel-avatar">▶</span></button><button class="vchannel home-channel-link" type="button">'+safeText(item.channel||"")+'</button></div>';
+    card.querySelector(".home-video-open").addEventListener("click",()=>playItem(item,homeVideoItems));
+    const openChannelInsideApp=()=>{openScreen("Video của kênh: "+(item.channel||""));$("searchInput").value=item.channel||"";searchYouTube(item.channel||"");};
+    card.querySelector(".home-channel-avatar-link").addEventListener("click",openChannelInsideApp);
+    card.querySelector(".home-channel-link").addEventListener("click",openChannelInsideApp);
+    box.insertBefore(card,status);
+  }
+}
+function saveHomeVideoCache(){
+  try{
+    const items=homeVideoItems.slice(-100);
+    localStorage.setItem(homeVideoCacheKey(homeVideoQuery),JSON.stringify({savedAt:Date.now(),items}));
+  }catch(e){console.warn("Không lưu được video đã tải trên thiết bị:",e);}
+}
 async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",reset=true){
   const box=$("videos");
   const apiKey=window.YOUTUBE_API_KEY||"";
   if(!box)return;
-  if(!apiKey||apiKey==="PASTE_YOUR_API_KEY_HERE"){
-    box.innerHTML='<p class="home-loading">Chưa cấu hình YouTube API Key.</p>';
-    return;
-  }
   if(homeVideoLoading||(!reset&&homeVideoEnd))return;
   if(reset){
     homeVideoQuery=query;homeVideoPageToken="";homeVideoSeen=new Set();homeVideoEnd=false;homeVideoItems=[];
@@ -438,6 +453,22 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
   let status=box.querySelector(".home-scroll-status");
   if(!status){status=document.createElement("div");status.className="home-scroll-status";box.appendChild(status);}
   status.textContent="Đang tải thêm video...";
+  if(reset){
+    try{
+      const saved=JSON.parse(localStorage.getItem(homeVideoCacheKey(homeVideoQuery))||"null");
+      if(saved&&Array.isArray(saved.items)&&saved.items.length){
+        homeVideoItems=saved.items.filter(v=>v&&v.id&&v.thumb);
+        homeVideoSeen=new Set(homeVideoItems.map(v=>v.id));
+        renderCachedHomeVideos(homeVideoItems,box,status);
+        status.textContent="";
+        status.style.display="none";
+      }
+    }catch(e){console.warn("Không đọc được video đã lưu:",e);}
+  }
+  if(!apiKey||apiKey==="PASTE_YOUR_API_KEY_HERE"){
+    if(!homeVideoItems.length)box.innerHTML='<p class="home-loading">Chưa có video đã lưu trên thiết bị.</p>';
+    homeVideoEnd=true;homeVideoLoading=false;return;
+  }
   try{
     const params={part:"snippet",type:"video",maxResults:"25",safeSearch:"strict",regionCode:"KR",relevanceLanguage:"vi",order:"date",q:homeVideoQuery,key:apiKey};
     if(homeVideoPageToken)params.pageToken=homeVideoPageToken;
@@ -477,6 +508,7 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
       return count;
     };
     await appendItems(ids);
+    saveHomeVideoCache();
     if(!homeVideoPageToken){homeVideoEnd=true;status.textContent="Đã hiển thị hết video phù hợp."; }
     else status.textContent="Cuộn xuống để xem thêm video.";
     if(box.querySelectorAll(".video").length===0&&homeVideoPageToken){
@@ -486,8 +518,19 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
     if(box.querySelectorAll(".video").length===0)status.textContent="Không tìm thấy video phù hợp.";
   }catch(err){
     console.error("Không tải thêm được video trang chủ:",err);
-    const hasVideos=homeVideoItems.length>0||box.querySelectorAll(".video").length>0;
+    let hasVideos=homeVideoItems.length>0||box.querySelectorAll(".video").length>0;
     const quotaError=/quotaExceeded|dailyLimitExceeded|quota.*exceed|exceeded.*quota|limit.*exceed/i.test(String(err&&err.message||err));
+    if(!hasVideos){
+      try{
+        const saved=JSON.parse(localStorage.getItem(homeVideoCacheKey(homeVideoQuery))||"null");
+        if(saved&&Array.isArray(saved.items)&&saved.items.length){
+          homeVideoItems=saved.items.filter(v=>v&&v.id&&v.thumb);
+          homeVideoSeen=new Set(homeVideoItems.map(v=>v.id));
+          renderCachedHomeVideos(homeVideoItems,box,status);
+          hasVideos=homeVideoItems.length>0;
+        }
+      }catch(cacheError){console.warn("Không khôi phục được video đã lưu:",cacheError);}
+    }
     if(hasVideos){
       // Keep all previously loaded cards playable; stop retrying the exhausted API.
       if(quotaError)homeVideoEnd=true;
