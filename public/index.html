@@ -777,7 +777,21 @@ function listenPhoneTVState(){
   if(window.phoneTVDevicesHousehold!==householdId){
    if(window.phoneTVDevicesListener)window.phoneTVDevicesListener();
    window.phoneTVDevicesHousehold=householdId;
-   window.phoneTVDevicesListener=db.collection('households').doc(householdId).collection('devices').onSnapshot(snap=>{
+   window.phoneTVDevicesListener=db.collection('households').doc(householdId).collection('devices').onSnapshot(async snap=>{
+    if(snap.empty&&!window.phoneTVLegacyMigrationStarted){
+     window.phoneTVLegacyMigrationStarted=true;
+     try{
+      const homeRef=db.collection('households').doc(householdId),homeSnap=await homeRef.get();
+      const home=homeSnap.exists?(homeSnap.data()||{}):{},legacySnap=await homeRef.collection('settings').doc('tv').get();
+      const legacyId=String(home.tvId||localStorage.getItem('khtv_legacy_tv_id')||'legacy-tv');
+      if(homeSnap.exists){
+       await homeRef.collection('devices').doc(legacyId).set({deviceId:legacyId,name:'TV chính',platform:'tv',tvUid:home.tvUid||null,paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+       await homeRef.collection('devices').doc(legacyId).collection('settings').doc('main').set({...((legacySnap.exists&&legacySnap.data())||{}),paired:true,deviceId:legacyId,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+       localStorage.setItem('khtv_legacy_tv_id',legacyId);localStorage.setItem('khtv_selected_tv_id',legacyId);
+      }
+     }catch(e){console.warn('Không chuyển được TV cũ sang hồ sơ riêng:',e);}
+     finally{window.phoneTVLegacyMigrationStarted=false;}
+    }
     const host=document.getElementById('phoneTVNow');if(!host)return;
     let picker=document.getElementById('phoneTVDevicePicker');
     if(!picker){picker=document.createElement('select');picker.id='phoneTVDevicePicker';picker.setAttribute('aria-label','Chọn TV cần quản lý');picker.style.cssText='width:100%;padding:10px;margin:0 0 9px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17214d;font-weight:700';const heading=host.querySelector('b');if(heading)heading.insertAdjacentElement('afterend',picker);else host.prepend(picker);picker.addEventListener('change',()=>{localStorage.setItem('khtv_selected_tv_id',picker.value);listenPhoneTVState();});}
