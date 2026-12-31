@@ -542,12 +542,14 @@ async function renamePairedTV(key){
  const label=name.trim().slice(0,40);try{const {db}=await ensurePhoneFirebase();await db.collection('households').doc(householdId).collection('devices').doc(deviceId).set({name:label,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});item.label=label;localStorage.setItem('khtv_paired_tvs',JSON.stringify(list));renderPairedTVList();}catch(e){toast('Không đổi được tên TV: '+(e.message||e));}
 }
 async function removePairedTV(key){
- const [householdId,deviceId]=key.split('::');if(!confirm('Xóa TV này khỏi danh sách kết nối trên điện thoại? Lịch sử và cài đặt trên TV vẫn được giữ.'))return;
+ const [householdId,deviceId]=key.split('::');
+ if(!confirm('Xóa TV này khỏi danh sách trên điện thoại? Thao tác này không xóa lịch sử hoặc cài đặt trên TV.'))return;
  try{
-  const {db,uid}=await ensurePhoneFirebase();const list=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]');
-  await db.collection('households').doc(householdId).collection('devices').doc(deviceId).set({paired:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-  const next=list.filter(x=>!(x.householdId===householdId&&x.deviceId===deviceId));localStorage.setItem('khtv_paired_tvs',JSON.stringify(next));
-  if(localStorage.getItem('khtv_household_id')===householdId&&localStorage.getItem('khtv_selected_tv_id')===deviceId){
+  const list=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]');
+  const next=list.filter(x=>!(x.householdId===householdId&&x.deviceId===deviceId));
+  localStorage.setItem('khtv_paired_tvs',JSON.stringify(next));
+  const wasSelected=localStorage.getItem('khtv_household_id')===householdId&&localStorage.getItem('khtv_selected_tv_id')===deviceId;
+  if(wasSelected){
    if(next.length){localStorage.setItem('khtv_household_id',next[0].householdId);localStorage.setItem('khtv_selected_tv_id',next[0].deviceId);}
    else{localStorage.removeItem('khtv_household_id');localStorage.removeItem('khtv_selected_tv_id');}
    if(window.phoneTVStateListener){window.phoneTVStateListener();window.phoneTVStateListener=null;}
@@ -555,7 +557,9 @@ async function removePairedTV(key){
    if(tvAuthorizationUnsubscribe){tvAuthorizationUnsubscribe();tvAuthorizationUnsubscribe=null;}
    refreshPhonePairingUI();
   }
-  renderPairedTVList();listenPhoneTVState();toast('Đã xóa TV khỏi danh sách điện thoại.');
+  renderPairedTVList();
+  if(next.length)listenPhoneTVState();
+  toast('Đã xóa TV khỏi danh sách trên điện thoại.');
  }catch(e){toast('Không xóa được TV: '+(e.message||e));}
 }
 document.addEventListener('DOMContentLoaded',renderPairedTVList);
