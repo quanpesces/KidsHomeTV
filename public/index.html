@@ -563,7 +563,7 @@ async function submitTVCode(){
  const input=document.getElementById('tvPairCode'),status=document.getElementById('tvCodeStatus'),code=(input?.value||'').trim();
  status.textContent='Đang kiểm tra mã…';
  try{
-  if(/^\\d{6}$/.test(code)){
+  if(/^\d{6}$/.test(code)){
    await approveTVAction(code);
    status.textContent='Đã xác nhận thành công. TV sẽ mở Cài đặt.';
    input.value='';
