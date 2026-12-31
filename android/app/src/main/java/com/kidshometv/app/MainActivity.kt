@@ -15,7 +15,7 @@ import android.view.WindowManager
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
-    private val homeUrl = "https://kids-home-tv.web.app/"
+    private val homeUrl = "https://kids-home-tv.web.app/tv.html"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
