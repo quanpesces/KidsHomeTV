@@ -585,15 +585,17 @@ document.addEventListener("keydown",e=>{
     if(n!==i&&els[n]){els[n].focus();e.preventDefault();}
   }
 });
-let parentAuthListener=null,parentAuthTimeout=null,parentAuthCurrentRef=null;
+let parentAuthListener=null,parentAuthTimeout=null,parentAuthCurrentRef=null,parentAuthRequestVersion=0;
 function closeParentApproval(){
+ parentAuthRequestVersion++;
  if(parentAuthListener){parentAuthListener();parentAuthListener=null;}
  clearTimeout(parentAuthTimeout);parentAuthTimeout=null;
  const oldRef=parentAuthCurrentRef;parentAuthCurrentRef=null;
- if(oldRef)oldRef.get().then(s=>{if(s.exists&&(s.data()||{}).status==="waiting")oldRef.update({status:"cancelled"});}).catch(()=>{});
+ if(oldRef)oldRef.update({status:"cancelled",cancelledAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>console.warn("Không thể hủy yêu cầu xác nhận:",e));
  $("parentAuthPanel").style.display="none";
 }
 async function requestParentApproval(purpose){
+ const requestVersion=++parentAuthRequestVersion;
  if(parentAuthListener){parentAuthListener();parentAuthListener=null;}
  clearTimeout(parentAuthTimeout);parentAuthTimeout=null;parentAuthCurrentRef=null;
  $("parentAuthQr").textContent="";
@@ -607,6 +609,10 @@ async function requestParentApproval(purpose){
   if(!householdId)throw new Error("Chưa ghép đôi điện thoại phụ huynh. Hãy ghép đôi trước.");
   const authId=randomCode(),expiresAt=firebase.firestore.Timestamp.fromMillis(Date.now()+180000),ref=db.collection("tv_authorizations").doc(authId);
   await ref.set({code:authId,tvId,tvUid:firebaseAuth.currentUser.uid,householdId,purpose,status:"waiting",createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt});
+  if(requestVersion!==parentAuthRequestVersion){
+   await ref.update({status:"cancelled",cancelledAt:firebase.firestore.FieldValue.serverTimestamp()});
+   return;
+  }
   parentAuthCurrentRef=ref;
   $("parentAuthQr").textContent=authId;
   $("parentAuthQr").className="code";
