@@ -1,0 +1,16 @@
+{
+  "name": "Kids Home TV",
+  "short_name": "Kids Home TV",
+  "description": "Ứng dụng Kids Home TV dành cho màn hình TV",
+  "start_url": "/tv.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#07111d",
+  "theme_color": "#07111d",
+  "icons": [
+    {"src": "/icons/kids-home-tv-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/kids-home-tv-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "/icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any"}
+  ]
+}
