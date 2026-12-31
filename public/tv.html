@@ -462,9 +462,11 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
         if(!item.thumb)continue;
         const card=document.createElement("div");
         card.className="video";
-        const channelUrl=channelId?"https://www.youtube.com/channel/"+encodeURIComponent(channelId):"https://www.youtube.com/results?search_query="+encodeURIComponent(item.channel);
-        card.innerHTML='<button class="home-video-open" type="button" aria-label="Mở video trên YouTube"><span class="thumb"><img loading="lazy" src="'+safeText(item.thumb)+'" alt=""></span><span class="vtitle">'+safeText(item.title)+'</span></button><div class="home-channel-row"><a class="home-channel-avatar-link" href="'+safeText(channelUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="Mở kênh YouTube"><span class="home-channel-avatar">▶</span></a><a class="vchannel home-channel-link" href="'+safeText(channelUrl)+'" target="_blank" rel="noopener noreferrer">'+safeText(item.channel)+'</a></div>';
-        card.querySelector(".home-video-open").addEventListener("click",()=>{window.location.href=item.url;});
+        card.innerHTML='<button class="home-video-open" type="button" aria-label="Phát video trong Kids Home TV"><span class="thumb"><img loading="lazy" src="'+safeText(item.thumb)+'" alt=""></span><span class="vtitle">'+safeText(item.title)+'</span></button><div class="home-channel-row"><button class="home-channel-avatar-link" type="button" aria-label="Xem video của kênh này trong Kids Home TV"><span class="home-channel-avatar">▶</span></button><button class="vchannel home-channel-link" type="button">'+safeText(item.channel)+'</button></div>';
+        card.querySelector(".home-video-open").addEventListener("click",()=>playItem(item));
+        const openChannelInsideApp=()=>{openScreen("Video của kênh: "+item.channel);$("searchInput").value=item.channel;searchYouTube(item.channel);};
+        card.querySelector(".home-channel-avatar-link").addEventListener("click",openChannelInsideApp);
+        card.querySelector(".home-channel-link").addEventListener("click",openChannelInsideApp);
         box.insertBefore(card,status);count++;
       }
       return count;
