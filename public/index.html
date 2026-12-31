@@ -415,14 +415,14 @@ input:focus,input:active,select:focus,textarea:focus{
 
 <section class="panel section" id="connection">
 <div class="panel-title"><div class="mini-icon">📺</div><div>Kết nối tivi LG</div></div>
-<p class="sub">Nhập mã 6 số đang hiển thị trên TV để kết nối.</p>
+<p class="sub">Nhập ID thiết bị đầy đủ đang hiển thị trên TV để kết nối.</p>
 <div class="connect-row"><input aria-label="Địa chỉ IP tivi" id="tvip" inputmode="decimal" placeholder="IP tivi (ví dụ 192.168.1.25)"/><button class="primary" onclick="connectTV()">Kết nối</button></div>
 
 <div class="status" id="connectionStatus">Chưa kết nối</div>
 <div id="tvCodeBox" style="display:none;margin-top:16px;padding:16px;background:#f1f4ff;border:1px solid #d8e0ff;border-radius:16px">
-<strong style="display:block;color:#203b8b;margin-bottom:6px">🔐 Xác nhận mã từ TV</strong>
-<p class="sub" id="tvCodeHelp" style="margin:0 0 10px">Nhập mã 6 số hiển thị trên TV để ghép nối lần đầu.</p>
-<div class="connect-row"><input id="tvPairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Nhập mã 6 số"/><button class="primary" id="tvCodeSubmit" type="button">Xác nhận</button></div>
+<strong style="display:block;color:#203b8b;margin-bottom:6px">📺 Ghép nối bằng ID TV</strong>
+<p class="sub" id="tvCodeHelp" style="margin:0 0 10px">Nhập ID thiết bị đầy đủ đang hiển thị cạnh logo Kids Home TV.</p>
+<div class="connect-row"><input id="tvPairCode" type="text" inputmode="text" autocomplete="off" maxlength="64" placeholder="Ví dụ: tv_abc123xyz"/><button class="primary" id="tvCodeSubmit" type="button">Ghép nối</button></div>
 <div class="status" id="tvCodeStatus" aria-live="polite">Chưa nhập mã.</div>
 </div>
 <button id="phoneDisconnectTV" type="button" style="display:none;width:100%;margin-top:12px;border:1px solid #d84b5b;border-radius:12px;padding:12px;background:#fff0f1;color:#a51f32;font-weight:800">Ngắt kết nối TV</button>
@@ -509,7 +509,7 @@ async function approveTVAction(authId){
  toast(d.purpose==='settings'?'Đã xác nhận mở Cài đặt trên TV.':'Đã xác nhận mở khóa TV.');
 }
 async function completeTVPairingByCode(code){
- if(!/^\d{6}$/.test(String(code||'')))throw new Error('Mã phải gồm đúng 6 chữ số.');
+ if(!/^tv_[A-Za-z0-9_-]{5,40}$/.test(String(code||'')))throw new Error('ID TV không đúng định dạng. Hãy nhập đầy đủ ID hiển thị trên TV.');
  const {db,uid}=await ensurePhoneFirebase();
  const pairRef=db.collection('tv_pairings').doc(code),snap=await pairRef.get({source:'server'});
  if(!snap.exists)throw new Error('Không tìm thấy mã ghép đôi. Kiểm tra mã trên TV.');
@@ -563,19 +563,9 @@ async function submitTVCode(){
  const input=document.getElementById('tvPairCode'),status=document.getElementById('tvCodeStatus'),code=(input?.value||'').trim();
  status.textContent='Đang kiểm tra mã…';
  try{
-  if(!/^\d{6}$/.test(code))throw new Error('Vui lòng nhập mã gồm đúng 6 chữ số.');
+  if(!/^tv_[A-Za-z0-9_-]{5,40}$/.test(code))throw new Error('Vui lòng nhập đầy đủ ID TV (bắt đầu bằng tv_).');
   const {db}=await ensurePhoneFirebase();
-  // Mã ghép đôi được ưu tiên nếu đang chờ; mã xác nhận cài đặt chỉ dùng khi không có yêu cầu ghép đôi hợp lệ.
-  const pairSnap=await db.collection('tv_pairings').doc(code).get({source:'server'});
-  const pairData=pairSnap.exists?(pairSnap.data()||{}):{};
-  const pairExpiry=pairData.expiresAt&&pairData.expiresAt.toDate?pairData.expiresAt.toDate().getTime():0;
-  if(pairSnap.exists&&pairData.status==='waiting'&&pairExpiry>Date.now()){
-   await completeTVPairingByCode(code);
-  }else{
-   const authSnap=await db.collection('tv_authorizations').doc(code).get({source:'server'});
-   if(authSnap.exists)await approveTVAction(code);
-   else await completeTVPairingByCode(code);
-  }
+  await completeTVPairingByCode(code);
   status.textContent='Thao tác thành công.';input.value='';
   refreshPhonePairingUI();
  }catch(e){status.textContent=e.message||String(e);}
