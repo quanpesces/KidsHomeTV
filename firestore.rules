@@ -107,11 +107,22 @@ service cloud.firestore {
    allow update: if request.auth != null
     && resource.data.status == 'waiting'
     && resource.data.expiresAt > request.time
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','approvedBy','approvedAt'])
-    && request.resource.data.code == resource.data.code
-    && request.resource.data.status == 'approved'
-    && request.resource.data.approvedBy == request.auth.uid
-    && isHouseholdMember(resource.data.householdId);
+    && (
+     (
+      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','approvedBy','approvedAt'])
+      && request.resource.data.code == resource.data.code
+      && request.resource.data.status == 'approved'
+      && request.resource.data.approvedBy == request.auth.uid
+      && isHouseholdMember(resource.data.householdId)
+     )
+     ||
+     (
+      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelledAt'])
+      && request.resource.data.code == resource.data.code
+      && request.resource.data.tvUid == request.auth.uid
+      && request.resource.data.status == 'cancelled'
+     )
+    );
    allow delete: if false;
   }
 
