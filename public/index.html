@@ -879,7 +879,7 @@ function renderPhoneTVState(data){
  historyBox.innerHTML=dayNames.length?dayNames.map(key=>{
   const [yy,mm,dd]=key.split('-').map(Number),date=new Date(yy,mm-1,dd);
   const heading=key===dayKey(today)?'Hôm nay':key===dayKey(yesterday)?'Hôm qua':date.toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
-  const rows=groups[key].map(v=>{itemNo++;const stamp=Number(v.watchedAt)||Date.parse(v.watchedAt)||0;return '<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #edf0f5"><img src="'+phoneEscape(v.thumbnail||'')+'" style="width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:6px"><div style="min-width:0;flex:1"><b style="display:block">'+itemNo+'. '+phoneEscape(v.title||'Video')+'</b><small>'+phoneEscape(stamp?new Date(stamp).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'')+'</small></div></div>';}).join('');
+  const rows=groups[key].map(v=>{itemNo++;const stamp=Number(v.watchedAt)||Date.parse(v.watchedAt)||0;const videoId=String(v.videoId||v.id||'');return '<div class="phone-history-item" data-video-id="'+phoneEscape(videoId)+'" data-video-title="'+phoneEscape(v.title||'Video')+'" role="button" tabindex="0" title="Bấm để phát lại" style="display:flex;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid #edf0f5;border-radius:8px;cursor:pointer"><img src="'+phoneEscape(v.thumbnail||'')+'" style="width:76px;aspect-ratio:16/9;object-fit:cover;border-radius:6px"><div style="min-width:0;flex:1"><b style="display:block">'+itemNo+'. '+phoneEscape(v.title||'Video')+'</b><small>'+phoneEscape(stamp?new Date(stamp).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'')+'</small><small style="display:block;color:#2563eb;margin-top:3px">▶ Bấm để xem lại</small></div></div>';}).join('');
   return '<section style="margin:5px 0 12px"><b style="display:block;padding:7px 9px;background:#edf5ff;border-radius:9px;color:#173b70;text-transform:capitalize">'+heading+' <span style="font-weight:500;color:#667085">('+groups[key].length+')</span></b>'+rows+'</section>';
  }).join(''):'Chưa có lịch sử xem.';
 }
@@ -1032,6 +1032,12 @@ function setTab(el){document.querySelectorAll('.tabs button').forEach(b=>b.class
  if(toggle&&results)toggle.addEventListener('click',()=>{const hidden=results.style.display==='none';results.style.display=hidden?'grid':'none';toggle.textContent=hidden?'Thu gọn':'Hiện kết quả';});
  const historyToggle=document.getElementById('phoneTVHistoryToggle'),historyBox=document.getElementById('phoneTVHistory'),historyArrow=document.getElementById('phoneTVHistoryArrow');
  if(historyToggle&&historyBox)historyToggle.addEventListener('click',()=>{const opening=historyBox.style.display==='none';historyBox.style.display=opening?'grid':'none';historyToggle.setAttribute('aria-expanded',String(opening));if(historyArrow)historyArrow.textContent=opening?'－':'＋';});
+ if(historyBox&&!historyBox.dataset.replayBound){
+  historyBox.dataset.replayBound='1';
+  const replayHistoryItem=el=>{const item=el.closest('.phone-history-item');if(!item)return;const id=item.dataset.videoId;if(!id){const status=document.getElementById('phoneVideoStatus');if(status)status.textContent='Không tìm thấy mã video để phát lại.';return;}sendPhoneVideoToTV(id,item.dataset.videoTitle||'Video');};
+  historyBox.addEventListener('click',e=>replayHistoryItem(e.target));
+  historyBox.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.phone-history-item')){e.preventDefault();replayHistoryItem(e.target);}});
+ }
  listenPhoneTVState();
  const status=document.getElementById('phoneVideoStatus');
  if(status&&!localStorage.getItem('khtv_household_id'))status.textContent='Hãy ghép nối điện thoại với TV trước khi tìm và phát video.';
