@@ -1,8 +1,8 @@
 /* Kids Home TV: one shared YouTube fetch per household/query/page, cached for 6 hours. */
 (function(){
  const TTL=6*60*60*1000, LEASE=90000;
- function seconds(v){const m=String(v||"").match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?$/);return m?Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0):0;}
- function short(t){return /(^|\\s)#shorts?(\\b|$)/i.test(String(t||""));}
+ function seconds(v){const m=String(v||"").match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return m?Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0):0;}
+ function short(t){return /(^|\s)#shorts?(\b|$)/i.test(String(t||""));}
  async function hash(v){const b=new TextEncoder().encode(v),d=await crypto.subtle.digest("SHA-256",b);return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,"0")).join("");}
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function fetchPage(apiKey,q,order,token){
