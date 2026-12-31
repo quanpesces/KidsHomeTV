@@ -515,7 +515,7 @@ async function completeTVPairingByCode(code){
  const pairRef=db.collection('tv_pairings').doc(code),snap=await pairRef.get({source:'server'});
  if(!snap.exists)throw new Error('Không tìm thấy mã ghép đôi. Kiểm tra mã trên TV.');
  const d=snap.data()||{},expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
- if(d.code!==code||expires<=Date.now())throw new Error('ID TV không hợp lệ hoặc đã hết hạn.');
+ if(d.code!==code||(d.status!=='paired'&&expires<=Date.now()))throw new Error('ID TV không hợp lệ hoặc đã hết hạn.');
  const householdId=d.householdId||uid,householdRef=db.collection('households').doc(householdId);
  if(d.status==='paired'&&d.householdId){
   const existing=await householdRef.collection('phones').doc(uid).get({source:'server'});
@@ -619,8 +619,11 @@ async function watchOwnPhoneConnectionRequest(householdId,uid){
 async function watchPhoneConnectionRequests(){
  try{
   const {db,uid}=await ensurePhoneFirebase(),householdId=localStorage.getItem('khtv_household_id');if(!householdId)return;
-  const me=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});
-  if(!me.exists||me.data()?.role!=='primary')return;
+  const meRef=db.collection('households').doc(householdId).collection('phones').doc(uid);
+  const me=await meRef.get({source:'server'});
+  if(me.exists&&!me.data()?.role&&uid===householdId){await meRef.update({role:'primary'});}
+  const refreshed=await meRef.get({source:'server'});
+  if(!refreshed.exists||refreshed.data()?.role!=='primary')return;
   if(phoneConnectionRequestUnsub)phoneConnectionRequestUnsub();
   phoneConnectionRequestUnsub=db.collection('tv_connection_requests').where('householdId','==',householdId).onSnapshot(snap=>{
    const box=document.getElementById('phoneConnectionRequests'),list=document.getElementById('phoneConnectionRequestList');if(!box||!list)return;
