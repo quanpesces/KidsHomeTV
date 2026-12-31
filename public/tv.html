@@ -116,6 +116,14 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
  .home-recommendations .sectionhead small{display:none}
 }
 
+/* Video trang chủ và liên kết kênh mở trang YouTube gốc */
+.home-recommendations .video{background:transparent}
+.home-video-open{display:flex;flex-direction:column;gap:.6vh;width:100%;padding:0;text-align:left;background:transparent;color:inherit}
+.home-video-open:focus{outline:3px solid #9bd4ff;outline-offset:3px;border-radius:12px}
+.home-channel-row{display:flex;align-items:center;gap:8px;min-width:0}
+.home-channel-avatar-link{display:flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#e62117;color:white;text-decoration:none;font-size:14px;font-weight:900}
+.home-channel-link{text-decoration:none;min-width:0}
+.home-channel-link:focus,.home-channel-avatar-link:focus{outline:2px solid #9bd4ff;outline-offset:2px}
 /* YouTube-like home video browser */
 .home-recommendations{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:1.2vh;overflow:hidden}
 .home-recommendations .sectionhead{flex:0 0 auto;font-size:clamp(20px,2vw,30px)}
@@ -449,13 +457,15 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
         const thumbs=v.snippet?.thumbnails||{};
         const seconds=durationSeconds(v.contentDetails?.duration);
         if(/(^|\\s)#shorts?(\\b|$)/i.test(v.snippet?.title||""))continue;
-        const item={id:v.id,title:v.snippet?.title||"Video thiếu nhi",channel:v.snippet?.channelTitle||"",thumb:(thumbs.high||thumbs.medium||thumbs.default||{}).url||"",durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
+        const channelId=v.snippet?.channelId||"";
+        const item={id:v.id,title:v.snippet?.title||"Video thiếu nhi",channel:v.snippet?.channelTitle||"",channelId,thumb:(thumbs.high||thumbs.medium||thumbs.default||{}).url||"",durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
         if(!item.thumb)continue;
-        const button=document.createElement("button");
-        button.className="video";button.type="button";
-        button.innerHTML='<span class="thumb"><img loading="lazy" src="'+safeText(item.thumb)+'" alt=""></span><span class="vtitle">'+safeText(item.title)+'</span><span class="vchannel">'+safeText(item.channel)+'</span>';
-        button.addEventListener("click",()=>playItem(item));
-        box.insertBefore(button,status);count++;
+        const card=document.createElement("div");
+        card.className="video";
+        const channelUrl=channelId?"https://www.youtube.com/channel/"+encodeURIComponent(channelId):"https://www.youtube.com/results?search_query="+encodeURIComponent(item.channel);
+        card.innerHTML='<button class="home-video-open" type="button" aria-label="Mở video trên YouTube"><span class="thumb"><img loading="lazy" src="'+safeText(item.thumb)+'" alt=""></span><span class="vtitle">'+safeText(item.title)+'</span></button><div class="home-channel-row"><a class="home-channel-avatar-link" href="'+safeText(channelUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="Mở kênh YouTube"><span class="home-channel-avatar">▶</span></a><a class="vchannel home-channel-link" href="'+safeText(channelUrl)+'" target="_blank" rel="noopener noreferrer">'+safeText(item.channel)+'</a></div>';
+        card.querySelector(".home-video-open").addEventListener("click",()=>{window.location.href=item.url;});
+        box.insertBefore(card,status);count++;
       }
       return count;
     };
