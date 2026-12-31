@@ -426,6 +426,7 @@ input:focus,input:active,select:focus,textarea:focus{
 <div class="status" id="tvCodeStatus" aria-live="polite">Chưa nhập mã.</div>
 </div>
 <button id="phoneDisconnectTV" type="button" style="display:none;width:100%;margin-top:12px;border:1px solid #d84b5b;border-radius:12px;padding:12px;background:#fff0f1;color:#a51f32;font-weight:800">Ngắt kết nối TV</button>
+<div id="phoneConnectionRequests" style="display:none;margin-top:14px;padding:13px;background:#fff7e8;border:1px solid #f2d49b;border-radius:15px"><b style="display:block;color:#704600">🔔 Yêu cầu điện thoại mới muốn kết nối</b><div id="phoneConnectionRequestList"></div></div>
 </section>
 <section class="panel hidden" id="remotePanel">
 <div class="panel-title"><div class="mini-icon">🎮</div><div>Điều khiển tivi</div></div>
@@ -514,8 +515,19 @@ async function completeTVPairingByCode(code){
  const pairRef=db.collection('tv_pairings').doc(code),snap=await pairRef.get({source:'server'});
  if(!snap.exists)throw new Error('Không tìm thấy mã ghép đôi. Kiểm tra mã trên TV.');
  const d=snap.data()||{},expires=d.expiresAt&&d.expiresAt.toDate?d.expiresAt.toDate().getTime():0;
- if(d.code!==code||d.status!=='waiting'||expires<=Date.now())throw new Error('Mã ghép đôi đã hết hạn hoặc đã được sử dụng. Hãy tạo mã mới trên TV.');
+ if(d.code!==code||expires<=Date.now())throw new Error('ID TV không hợp lệ hoặc đã hết hạn.');
  const householdId=d.householdId||uid,householdRef=db.collection('households').doc(householdId);
+ if(d.status==='paired'&&d.householdId){
+  const existing=await householdRef.collection('phones').doc(uid).get({source:'server'});
+  if(existing.exists){localStorage.setItem('khtv_household_id',householdId);localStorage.setItem('khtv_selected_tv_id',d.tvId||code);refreshPhonePairingUI();return;}
+  const deviceName=getPhoneDeviceName(),reqRef=db.collection('tv_connection_requests').doc(uid);
+  await reqRef.set({householdId,requesterUid:uid,deviceName,tvId:d.tvId||code,status:'waiting',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  localStorage.setItem('khtv_pending_connection_request',uid);
+  watchOwnPhoneConnectionRequest(householdId,uid);
+  const st=document.getElementById('tvCodeStatus');if(st)st.textContent='Đã gửi yêu cầu kết nối. Hãy chờ điện thoại quản lý chính xác nhận.';
+  toast('Đã gửi yêu cầu kết nối đến điện thoại quản lý chính.');return;
+ }
+ if(d.status!=='waiting')throw new Error('ID TV hiện không nhận kết nối mới.');
  if(d.householdId){
   // The short-lived pairing document is the authority for this TV/household.
   // A new phone is not yet a household member, so reading households/{id}
@@ -527,7 +539,7 @@ async function completeTVPairingByCode(code){
  await pairRef.update({status:'paired',householdId,phoneUid:uid,pairedAt:firebase.firestore.FieldValue.serverTimestamp()});
  const confirmed=await pairRef.get(),finalData=confirmed.data()||{};
  if(finalData.status!=='paired'||finalData.householdId!==householdId||finalData.phoneUid!==uid)throw new Error('TV chưa xác nhận ghép đôi. Hãy thử lại.');
- await householdRef.collection('phones').doc(uid).set({phoneUid:uid,pairCode:code,createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ await householdRef.collection('phones').doc(uid).set({phoneUid:uid,pairCode:code,deviceName:getPhoneDeviceName(),role:'primary',createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
  const deviceId=String(d.tvId||'').trim();if(!deviceId)throw new Error('TV không có mã thiết bị hợp lệ.');
  const devicesRef=householdRef.collection('devices'),existingDevices=await devicesRef.get();
  const deviceRef=devicesRef.doc(deviceId);
@@ -575,6 +587,64 @@ async function submitTVCode(){
   refreshPhonePairingUI();
  }catch(e){status.textContent=e.message||String(e);}
 }
+function getPhoneDeviceName(){
+ const ua=navigator.userAgent||'',platform=navigator.userAgentData?.platform||navigator.platform||'Điện thoại';
+ const m=ua.match(/(SM-[A-Z0-9]+|Samsung Galaxy [^;)]+|Pixel [^;)]+|iPhone|iPad|Redmi [^;)]+|Mi [^;)]+)/i);
+ const model=m?m[1]:(platform==='Android'?'Điện thoại Android':platform);
+ const browser=/Edg\\//.test(ua)?'Edge':/CriOS|Chrome\\//.test(ua)?'Chrome':/Safari\\//.test(ua)?'Safari':'Trình duyệt';
+ return (model+' · '+browser).slice(0,80);
+}
+let phoneConnectionRequestUnsub=null,ownPhoneRequestUnsub=null;
+async function watchOwnPhoneConnectionRequest(householdId,uid){
+ if(ownPhoneRequestUnsub)ownPhoneRequestUnsub();
+ const {db}=await ensurePhoneFirebase();
+ ownPhoneRequestUnsub=db.collection('tv_connection_requests').doc(uid).onSnapshot(async snap=>{
+  if(!snap.exists)return;const d=snap.data()||{};
+  if(d.requesterUid!==uid||d.householdId!==householdId)return;
+  const status=document.getElementById('tvCodeStatus');
+  if(d.status==='approved'){
+   try{
+    await db.collection('households').doc(householdId).collection('phones').doc(uid).set({phoneUid:uid,deviceName:getPhoneDeviceName(),role:'member',approvedRequestId:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()});
+    localStorage.removeItem('khtv_pending_connection_request');localStorage.setItem('khtv_household_id',householdId);localStorage.setItem('khtv_selected_tv_id',d.tvId||'');
+    if(ownPhoneRequestUnsub){ownPhoneRequestUnsub();ownPhoneRequestUnsub=null;}
+    if(status)status.textContent='Đã được cấp quyền kết nối thành công.';
+    toast('Điện thoại quản lý chính đã cấp quyền cho thiết bị này.');refreshPhonePairingUI();
+   }catch(e){if(status)status.textContent='Đã được duyệt nhưng chưa hoàn tất kết nối: '+(e.message||e);}
+  }else if(d.status==='rejected'){
+   localStorage.removeItem('khtv_pending_connection_request');if(status)status.textContent='Yêu cầu kết nối đã bị từ chối.';
+   if(ownPhoneRequestUnsub){ownPhoneRequestUnsub();ownPhoneRequestUnsub=null;}
+  }else if(status)status.textContent='Đang chờ điện thoại quản lý chính duyệt yêu cầu…';
+ },e=>console.warn('Theo dõi yêu cầu kết nối:',e));
+}
+async function watchPhoneConnectionRequests(){
+ try{
+  const {db,uid}=await ensurePhoneFirebase(),householdId=localStorage.getItem('khtv_household_id');if(!householdId)return;
+  const me=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});
+  if(!me.exists||me.data()?.role!=='primary')return;
+  if(phoneConnectionRequestUnsub)phoneConnectionRequestUnsub();
+  phoneConnectionRequestUnsub=db.collection('tv_connection_requests').where('householdId','==',householdId).onSnapshot(snap=>{
+   const box=document.getElementById('phoneConnectionRequests'),list=document.getElementById('phoneConnectionRequestList');if(!box||!list)return;
+   const pending=snap.docs.filter(x=>(x.data()||{}).status==='waiting');box.style.display=pending.length?'block':'none';
+   list.innerHTML=pending.map(x=>{const d=x.data()||{},name=String(d.deviceName||'Điện thoại chưa rõ tên').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return '<div style="padding:12px;margin:8px 0;background:#fff;border:1px solid #d9e2f5;border-radius:12px"><b>📱 '+name+'</b><div style="font-size:12px;color:#667085;margin:4px 0 9px">ID TV: '+String(d.tvId||'').replace(/[&<>"]/g,'')+'</div><div style="display:flex;gap:8px"><button type="button" class="primary" data-phone-approve="'+x.id+'" style="flex:1">Đồng ý</button><button type="button" data-phone-reject="'+x.id+'" style="flex:1;border:1px solid #d84b5b;background:#fff0f1;color:#a51f32;border-radius:12px;font-weight:800">Từ chối</button></div></div>';}).join('');
+  },e=>console.warn('Yêu cầu kết nối điện thoại:',e));
+ }catch(e){console.warn('Không theo dõi yêu cầu kết nối:',e);}
+}
+async function decidePhoneConnectionRequest(requestId,decision){
+ try{
+  const {db,uid}=await ensurePhoneFirebase(),householdId=localStorage.getItem('khtv_household_id');if(!householdId)throw new Error('Chưa kết nối TV.');
+  const ref=db.collection('tv_connection_requests').doc(requestId),snap=await ref.get({source:'server'});
+  if(!snap.exists||snap.data()?.householdId!==householdId)throw new Error('Yêu cầu không tồn tại.');
+  const me=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});
+  if(!me.exists||me.data()?.role!=='primary')throw new Error('Chỉ điện thoại quản lý chính mới được duyệt.');
+  await ref.update({status:decision,approvedBy:uid,decidedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  toast(decision==='approved'?'Đã đồng ý kết nối điện thoại.':'Đã từ chối yêu cầu kết nối.');
+ }catch(e){toast('Không xử lý được yêu cầu: '+(e.message||e));}
+}
+document.addEventListener('click',e=>{
+ const yes=e.target.closest('[data-phone-approve]'),no=e.target.closest('[data-phone-reject]');
+ if(yes)decidePhoneConnectionRequest(yes.getAttribute('data-phone-approve'),'approved');
+ if(no)decidePhoneConnectionRequest(no.getAttribute('data-phone-reject'),'rejected');
+});
 function refreshPhonePairingUI(){
  const paired=!!localStorage.getItem('khtv_household_id');
  const box=document.getElementById('tvCodeBox'),btn=document.getElementById('phoneDisconnectTV');
