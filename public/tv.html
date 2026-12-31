@@ -526,9 +526,12 @@ function playItem(v,queue=null,index=null){
   updatePlayerNavigation();
   clearTimeout(playerEndTimer);
   $('playerWrap').classList.add("show");
-  $('player').innerHTML=`<iframe id="khtvYoutubePlayer" width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&rel=0&iv_load_policy=3&modestbranding=1&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  // iPad Safari thường chặn autoplay có tiếng. Cho phép autoplay im lặng và phát inline;
+  // TV giữ nguyên chế độ phát có tiếng như trước.
+  const isIPad=/iPad/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const autoplayParams=isIPad?"autoplay=1&mute=1&playsinline=1":"autoplay=1&mute=0&playsinline=0";
+  $('player').innerHTML=`<iframe id="khtvYoutubePlayer" width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${autoplayParams}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&rel=0&iv_load_policy=3&modestbranding=1&controls=1&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
   window.currentTVPlayingVideo={...v,id};syncTVCurrentVideo(window.currentTVPlayingVideo,true);
-  // Tự đóng trình phát ngay khi video kết thúc, không để màn hình video đề xuất của YouTube xuất hiện.
   const duration=Number(v.durationSeconds||0);
   if(Number.isFinite(duration)&&duration>0)playerEndTimer=setTimeout(()=>{if(window.currentTVPlayingVideo?.id===id)closePlayer();},(duration+1.5)*1000);
 }
