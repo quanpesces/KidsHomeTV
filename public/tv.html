@@ -479,6 +479,7 @@ function syncTVCurrentVideo(v,playing){
  }catch(e){console.warn("TV playback sync:",e);}
 }
 function playItem(v){
+  if(dailyLocked){$("dailyLock").style.display="flex";return;}
   if(!v||isShort(v)){alert("Nội dung Shorts không được phát trong Kids Home TV.");return;}
   const id=v.id||new URL(v.url).searchParams.get("v");
   $('playerWrap').classList.add("show");
@@ -676,9 +677,12 @@ function listenHousehold(householdId){
     updateDailyTimerUI();
    }
   }
-  const forceLockToken=String(d.forceLockAt||"");
+  const forceLockAt=Number(d.forceLockAt||0);
+  const timerResetAt=Number(d.timerResetAt||0);
   const forceLockKey="khtv_last_force_lock_token";
-  if(forceLockToken&&forceLockToken!==localStorage.getItem(forceLockKey)){
+  const forceLockToken=String(forceLockAt||"");
+  // Luôn đối chiếu lệnh khóa với lần cấp thời gian mới nhất, kể cả sau khi TV khởi động lại.
+  if(forceLockAt>0&&forceLockAt>=timerResetAt){
    sessionRemainingSeconds=0;dailyLocked=true;clearTimeout(warningTimer);
    if($("dailyWarning"))$("dailyWarning").style.display="none";
    if($("playerWrap")&&$("playerWrap").classList.contains("show"))closePlayer();
