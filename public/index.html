@@ -542,6 +542,10 @@ async function completeTVPairingByCode(code){
  localStorage.setItem('khtv_legacy_tv_id',deviceId);
  localStorage.setItem('khtv_selected_tv_id',deviceId);
  localStorage.setItem('khtv_household_id',householdId);
+ let pairedTVs=[];try{pairedTVs=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]');}catch(_){}
+ pairedTVs=pairedTVs.filter(x=>x&&!(x.householdId===householdId&&x.deviceId===deviceId));
+ pairedTVs.push({householdId,deviceId,label:'TV '+deviceId.slice(-8).toUpperCase()});
+ localStorage.setItem('khtv_paired_tvs',JSON.stringify(pairedTVs));
  listenPhoneTVState();
  const remote=document.getElementById('remotePanel');if(remote)remote.classList.remove('hidden');
  const status=document.getElementById('connectionStatus');if(status)status.textContent='Đã ghép đôi thành công với Kids Home TV.';
@@ -737,12 +741,16 @@ function listenPhoneTVState(){
     }
     const host=document.getElementById('phoneTVNow');if(!host)return;
     let picker=document.getElementById('phoneTVDevicePicker');
-    if(!picker){picker=document.createElement('select');picker.id='phoneTVDevicePicker';picker.setAttribute('aria-label','Chọn TV cần quản lý');picker.style.cssText='width:100%;padding:10px;margin:0 0 9px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17214d;font-weight:700';const heading=host.querySelector('b');if(heading)heading.insertAdjacentElement('afterend',picker);else host.prepend(picker);picker.addEventListener('change',()=>{localStorage.setItem('khtv_selected_tv_id',picker.value);listenPhoneTVState();});}
-    const devices=snap.docs.map(x=>({id:x.id,...(x.data()||{})}));
-    const selected=localStorage.getItem('khtv_selected_tv_id')||localStorage.getItem('khtv_legacy_tv_id')||'';
-    picker.innerHTML=devices.map((d,i)=>'<option value="'+phoneEscape(d.id)+'">'+phoneEscape(d.name||('TV '+(i+1)))+'</option>').join('');
-    if(devices.length){picker.value=devices.some(d=>d.id===selected)?selected:devices[0].id;localStorage.setItem('khtv_selected_tv_id',picker.value);}
-    else picker.innerHTML='<option value="">Chưa có TV ghép nối</option>';
+    if(!picker){picker=document.createElement('select');picker.id='phoneTVDevicePicker';picker.setAttribute('aria-label','Chọn TV cần quản lý');picker.style.cssText='width:100%;padding:10px;margin:0 0 9px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17214d;font-weight:700';const heading=host.querySelector('b');if(heading)heading.insertAdjacentElement('afterend',picker);else host.prepend(picker);picker.addEventListener('change',()=>{const parts=picker.value.split('::');if(parts.length===2){localStorage.setItem('khtv_household_id',parts[0]);localStorage.setItem('khtv_selected_tv_id',parts[1]);listenPhoneTVState();}});}
+     const devices=snap.docs.map(x=>({id:x.id,...(x.data()||{})}));
+     let pairedTVs=[];try{pairedTVs=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]');}catch(_){}
+     devices.forEach((d,i)=>{if(!pairedTVs.some(x=>x.householdId===householdId&&x.deviceId===d.id))pairedTVs.push({householdId,deviceId:d.id,label:d.name||('TV '+(i+1))});});
+     localStorage.setItem('khtv_paired_tvs',JSON.stringify(pairedTVs));
+     const selectedHome=localStorage.getItem('khtv_household_id')||householdId,selectedDevice=selectedPhoneTVId();
+     picker.innerHTML=pairedTVs.map(x=>'<option value="'+phoneEscape(x.householdId+'::'+x.deviceId)+'">'+phoneEscape(x.label||('TV '+x.deviceId.slice(-5)))+'</option>').join('');
+     const chosen=selectedHome+'::'+selectedDevice;
+     if(pairedTVs.length){picker.value=pairedTVs.some(x=>x.householdId+'::'+x.deviceId===chosen)?chosen:pairedTVs[0].householdId+'::'+pairedTVs[0].deviceId;}
+     else picker.innerHTML='<option value="">Chưa có TV ghép nối</option>';
    },e=>console.warn('Không tải được danh sách TV:',e));
   }
   const ref=phoneTVRef(db,householdId);
