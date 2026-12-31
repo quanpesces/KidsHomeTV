@@ -18,13 +18,115 @@ service cloud.firestore {
   match /tv_pairings/{code} {
    allow get: if request.auth != null;
    allow list: if false;
-   allow create: if request.auth != null && code.matches('^[0-9]{6}$')
+   allow create: if request.auth != null && code.matches('^tv_[A-Za-z0-9_-]{5,40}
+    && (!('householdId' in request.resource.data) ||
+      (exists(/databases/$(database)/documents/households/$(request.resource.data.householdId))
+       && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.tvUid == request.resource.data.tvUid
+       && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.tvId == request.resource.data.tvId));
+   allow update: if request.auth != null && resource.data.status == 'waiting' && resource.data.expiresAt > request.time
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','householdId','phoneUid','pairedAt'])
+    && request.resource.data.status == 'paired' && request.resource.data.householdId is string
+    && (resource.data.householdId == request.resource.data.householdId || request.resource.data.householdId == request.auth.uid)
+    && request.resource.data.phoneUid == request.auth.uid
+    && request.resource.data.pairToken == resource.data.pairToken
+    && request.resource.data.tvUid == resource.data.tvUid && request.resource.data.tvId == resource.data.tvId;
+   allow delete: if false;
+  }
+  match /tv_authorizations/{authId} {
+   allow get: if request.auth != null;
+   allow list: if isHouseholdMember(resource.data.householdId);
+   allow create: if request.auth != null && authId.matches('^[0-9]{6}$')
+    && request.resource.data.keys().hasOnly(['code','tvId','tvUid','householdId','purpose','status','createdAt','expiresAt'])
+    && request.resource.data.code == authId && request.resource.data.tvUid == request.auth.uid
+    && request.resource.data.tvId is string && request.resource.data.householdId is string
+    && request.resource.data.purpose in ['settings','unlock'] && request.resource.data.status == 'waiting'
+    && request.resource.data.expiresAt > request.time && request.resource.data.expiresAt <= request.time + duration.value(3,'m')
+    && exists(/databases/$(database)/documents/households/$(request.resource.data.householdId))
+    && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.tvUid == request.resource.data.tvUid
+    && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.tvId == request.resource.data.tvId;
+   allow update: if request.auth != null && resource.data.status == 'waiting' && resource.data.expiresAt > request.time
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','approvedBy','approvedAt'])
+    && request.resource.data.code == resource.data.code && request.resource.data.status == 'approved'
+    && request.resource.data.approvedBy == request.auth.uid && isHouseholdMember(resource.data.householdId);
+   allow delete: if false;
+  }
+  match /households/{householdId} {
+   allow get: if request.auth != null && (request.auth.uid == householdId ||
+    resource.data.tvUid == request.auth.uid ||
+    exists(/databases/$(database)/documents/households/$(householdId)/phones/$(request.auth.uid)));
+   allow list: if false;
+   allow create, update: if request.auth != null && request.auth.uid == householdId
+    && request.resource.data.ownerUid == request.auth.uid && request.resource.data.tvId is string
+    && request.resource.data.tvUid is string
+    && request.resource.data.keys().hasOnly(['ownerUid','tvId','tvUid','createdAt','updatedAt']);
+   allow delete: if false;
+   match /phones/{phoneUid} {
+    allow get: if request.auth != null && (request.auth.uid == phoneUid ||
+     get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
+    allow list: if request.auth != null && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid;
+    allow create: if request.auth != null && request.auth.uid == phoneUid
+     && request.resource.data.keys().hasOnly(['phoneUid','pairCode','createdAt','lastSeenAt'])
+     && request.resource.data.phoneUid == request.auth.uid && request.resource.data.pairCode is string
+     && get(/databases/$(database)/documents/tv_pairings/$(request.resource.data.pairCode)).data.status == 'paired'
+     && get(/databases/$(database)/documents/tv_pairings/$(request.resource.data.pairCode)).data.householdId == householdId
+     && get(/databases/$(database)/documents/tv_pairings/$(request.resource.data.pairCode)).data.phoneUid == request.auth.uid;
+    allow update: if request.auth != null && request.auth.uid == phoneUid
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt']);
+    allow delete: if request.auth != null && request.auth.uid == phoneUid;
+   }
+  match /devices/{deviceId} {
+   allow get, list: if isHouseholdMember(householdId) || (request.auth != null && resource.data.tvUid == request.auth.uid);
+   allow create: if isHouseholdMember(householdId)
+    && request.resource.data.deviceId == deviceId
+    && request.resource.data.keys().hasOnly(['deviceId','name','platform','tvUid','paired','pairedAt','updatedAt']);
+   allow update: if isHouseholdMember(householdId)
+    && request.resource.data.deviceId == resource.data.deviceId
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','paired','updatedAt']);
+   allow delete: if false;
+   match /settings/{settingId} {
+    allow get: if isHouseholdMember(householdId) || (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)/devices/$(deviceId)).data.tvUid == request.auth.uid);
+    allow list: if false;
+    allow create, update: if settingId == 'main' && (
+      isHouseholdMember(householdId) ||
+      (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)/devices/$(deviceId)).data.tvUid == request.auth.uid
+       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remoteVideoStatus','tvCurrentVideo','tvWatchHistory']))
+    );
+    allow delete: if false;
+   }
+  }
+   match /settings/{settingId} {
+    allow get: if request.auth != null && (isHouseholdMember(householdId) ||
+     get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
+    allow list: if false;
+    allow create: if isHouseholdMember(householdId) && settingId == 'tv'
+     && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites','remoteVideo','remoteVideoStatus','tvCurrentVideo','tvWatchHistory']);
+    allow update: if settingId == 'tv' && (
+     (isHouseholdMember(householdId)
+      && request.resource.data.keys().hasOnly(['paired','updatedAt','dailyLimitMinutes','timerResetAt','forceLockAt','favorites','remoteVideo','remoteVideoStatus','tvCurrentVideo','tvWatchHistory']))
+     || (request.auth != null
+      && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remoteVideoStatus','tvCurrentVideo','tvWatchHistory'])
+      && (!('remoteVideoStatus' in request.resource.data) || request.resource.data.remoteVideoStatus is map)
+      && (!('tvCurrentVideo' in request.resource.data) || request.resource.data.tvCurrentVideo is map)
+      && (!('tvWatchHistory' in request.resource.data) || request.resource.data.tvWatchHistory is list)
+      && (!('remoteVideoStatus' in request.resource.data) || request.resource.data.remoteVideoStatus is map)
+      && request.resource.data.remoteVideoStatus is map
+      && request.resource.data.remoteVideoStatus.keys().hasOnly(['requestId','status','message','updatedAt'])
+      && request.resource.data.remoteVideoStatus.requestId is string
+      && request.resource.data.remoteVideoStatus.status in ['received','blocked']
+      && request.resource.data.remoteVideoStatus.updatedAt is number)
+    );
+    allow delete: if false;
+   }
+  }
+ }
+})
     && request.resource.data.keys().hasOnly(['tvId','tvUid','code','status','pairToken','householdId','createdAt','expiresAt'])
-    && request.resource.data.tvId is string && request.resource.data.tvUid == request.auth.uid
+    && request.resource.data.tvId == code && request.resource.data.tvUid == request.auth.uid
     && request.resource.data.code == code && request.resource.data.status == 'waiting'
     && request.resource.data.pairToken is string && request.resource.data.pairToken.size() >= 32
     && request.resource.data.expiresAt > request.time
-    && request.resource.data.expiresAt <= request.time + duration.value(3,'m')
+    && request.resource.data.expiresAt <= request.time + duration.value(24,'h')
     && (!('householdId' in request.resource.data) ||
       (exists(/databases/$(database)/documents/households/$(request.resource.data.householdId))
        && get(/databases/$(database)/documents/households/$(request.resource.data.householdId)).data.tvUid == request.resource.data.tvUid
