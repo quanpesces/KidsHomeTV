@@ -84,7 +84,8 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 .player-x{position:absolute;top:calc(18px + env(safe-area-inset-top));left:18px;right:auto;transform:none;z-index:11010;width:54px;height:54px;border:1px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #playerWrap.show .player-x.visible{opacity:1;visibility:visible;pointer-events:auto}
 .player-x:focus{outline:3px solid #9bd4ff;outline-offset:2px}
-.player-nav{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:10001;display:flex;gap:14px;align-items:center}
+.player-nav{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:10001;display:none;gap:14px;align-items:center}
+#playerWrap.show .player-nav.nav-visible{display:flex}
 .player-nav button{min-width:58px;height:52px;padding:0 18px;border:1px solid #ffffff88;border-radius:14px;background:#101b2bef;color:#fff;font-size:25px;font-weight:900;box-shadow:0 3px 12px #0008}
 .player-nav button:disabled{opacity:.35;cursor:default}
 .player-nav button:focus{outline:3px solid #9bd4ff;outline-offset:2px}
@@ -510,7 +511,7 @@ function updatePlayerNavigation(){
  if(prev)prev.disabled=index<=0;
  if(next)next.disabled=index<0||index>=total-1;
  if(status)status.textContent=total&&index>=0?(index+1)+"/"+total:"—";
- const nav=$("playerNav");if(nav)nav.style.display=total>1?"flex":"none";
+ const nav=$("playerNav");if(nav){nav.classList.remove("nav-visible");nav.style.display="none";}
 }
 function playAdjacent(step){
  const nextIndex=playbackIndex+step;
@@ -535,8 +536,14 @@ function closePlayer(){playbackQueue=[];playbackIndex=-1;updatePlayerNavigation(
 let playerXTimer;
 let playerEndTimer=null;
 function showPlayerX(){const wrap=$('playerWrap');if(!wrap.classList.contains("show"))return;const btn=$('playerClose');btn.classList.add("visible");clearTimeout(playerXTimer);playerXTimer=setTimeout(()=>btn.classList.remove("visible"),2200);}
+function togglePlayerNavigation(e){
+ const wrap=$("playerWrap"),nav=$("playerNav");
+ if(!wrap.classList.contains("show")||!nav||playbackQueue.length<2)return;
+ if(e&&e.target&&e.target.closest&&e.target.closest("#playerNav,#playerClose"))return;
+ nav.classList.toggle("nav-visible");
+}
 $('playerWrap').addEventListener("pointermove",showPlayerX,{passive:true});
-$('playerWrap').addEventListener("pointerdown",showPlayerX,{passive:true});
+$('playerWrap').addEventListener("pointerdown",e=>{showPlayerX();togglePlayerNavigation(e);},{passive:true});
 // Chặn hành vi điều hướng mặc định trên trình duyệt TV; tìm kiếm luôn ở trong Kids Home TV.
 $('searchGo').onclick=(e)=>{e.preventDefault();e.stopPropagation();searchYouTube($('searchInput').value.trim());return false;};
 $('homeSearchGo').onclick=(e)=>{e.preventDefault();e.stopPropagation();openScreen("Kết quả tìm kiếm YouTube");$('searchInput').value=$('homeSearchInput').value;searchYouTube($('homeSearchInput').value.trim());return false;};
