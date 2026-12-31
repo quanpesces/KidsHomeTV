@@ -621,7 +621,7 @@ async function watchPhoneConnectionRequests(){
   const {db,uid}=await ensurePhoneFirebase(),householdId=localStorage.getItem('khtv_household_id');if(!householdId)return;
   const meRef=db.collection('households').doc(householdId).collection('phones').doc(uid);
   const me=await meRef.get({source:'server'});
-  if(me.exists&&!me.data()?.role&&uid===householdId){await meRef.update({role:'primary'});}
+  if(me.exists&&!me.data()?.role&&me.data()?.pairCode){const pair=await db.collection('tv_pairings').doc(me.data().pairCode).get({source:'server'});if(pair.exists&&pair.data()?.phoneUid===uid&&pair.data()?.householdId===householdId)await meRef.update({role:'primary'});}
   const refreshed=await meRef.get({source:'server'});
   if(!refreshed.exists||refreshed.data()?.role!=='primary')return;
   if(phoneConnectionRequestUnsub)phoneConnectionRequestUnsub();
