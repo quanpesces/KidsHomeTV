@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Chính sách quyền riêng tư của Kids Home TV.">
+<title>Chính sách quyền riêng tư – Kids Home TV</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#18233b;font:16px/1.7 Arial,Helvetica,sans-serif}.wrap{max-width:900px;margin:32px auto;padding:0 18px}.paper{background:#fff;border:1px solid #e4e8f1;border-radius:18px;padding:clamp(22px,5vw,48px);box-shadow:0 8px 30px #17264a0c}h1{font-size:clamp(28px,5vw,38px);line-height:1.2;margin:0 0 8px;color:#172b59}h2{font-size:21px;margin:28px 0 8px;color:#203a70}p,li{color:#39465e}a{color:#2458a6} .date{color:#68758b;font-size:14px}.notice{padding:14px 16px;background:#f2f6ff;border-left:4px solid #5077c5;border-radius:8px}footer{margin:22px 0;text-align:center;color:#778197;font-size:13px}
+</style>
+</head>
+<body><main class="wrap"><article class="paper">
+<h1>Chính sách quyền riêng tư</h1>
+<p class="date">Kids Home TV · Có hiệu lực từ ngày 31 tháng 12 năm 2026</p>
+<p>Chính sách này giải thích cách Kids Home TV (“Ứng dụng”) xử lý thông tin khi phụ huynh hoặc người dùng sử dụng ứng dụng trên điện thoại, máy tính bảng và TV. Ứng dụng được thiết kế để phụ huynh quản lý việc ghép nối thiết bị, phát video và thời lượng xem trong gia đình.</p>
+<div class="notice"><strong>Lưu ý dành cho phụ huynh:</strong> Kids Home TV không yêu cầu trẻ tạo tài khoản hoặc cung cấp trực tiếp tên, email hay thông tin liên hệ. Phụ huynh nên giám sát trẻ khi sử dụng các dịch vụ video của bên thứ ba.</div>
+
+<h2>1. Thông tin chúng tôi xử lý</h2>
+<ul>
+<li><strong>Thông tin thiết bị và ghép nối:</strong> mã định danh Firebase ẩn danh, mã thiết bị TV, mã ghép nối, trạng thái kết nối, tên thiết bị do người dùng đặt và thông tin cần thiết để xác nhận yêu cầu kết nối.</li>
+<li><strong>Thông tin sử dụng và điều khiển:</strong> video đang phát, mã video, tiêu đề/ảnh thu nhỏ, lịch sử xem gần đây, danh sách yêu thích, trạng thái phát/tạm dừng/dừng và thiết lập giới hạn thời gian xem. Một phần dữ liệu này được đồng bộ giữa các thiết bị đã ghép nối.</li>
+<li><strong>Dữ liệu lưu trên thiết bị:</strong> ứng dụng dùng bộ nhớ cục bộ của trình duyệt để lưu một số lựa chọn, mã thiết bị, thiết lập thời gian, trạng thái ghép nối và thông tin cần thiết để duy trì trải nghiệm.</li>
+<li><strong>Thông tin tài khoản Google (nếu người dùng chủ động liên kết):</strong> trong luồng xác nhận Google trên TV, ứng dụng nhận địa chỉ email từ dịch vụ Google UserInfo và lưu địa chỉ đó trong bộ nhớ cục bộ của thiết bị để hiển thị trạng thái đã liên kết. Người dùng có thể chọn Đăng xuất để xóa thông tin email đã lưu trong ứng dụng.</li>
+</ul>
+<p>Ứng dụng không yêu cầu trẻ nhập thông tin cá nhân. Vui lòng không nhập thông tin nhạy cảm vào tên thiết bị hoặc các trường văn bản.</p>
+
+<h2>2. Mục đích sử dụng thông tin</h2>
+<ul>
+<li>Tạo và duy trì kết nối giữa điện thoại, máy tính bảng và TV mà người dùng ghép nối.</li>
+<li>Đồng bộ trạng thái thiết bị, video đang phát, lịch sử xem gần đây, danh sách yêu thích và điều khiển từ xa.</li>
+<li>Áp dụng giới hạn thời gian xem và các thao tác xác nhận của phụ huynh.</li>
+<li>Khắc phục lỗi, bảo vệ hoạt động ghép nối và duy trì chức năng của ứng dụng.</li>
+</ul>
+
+<h2>3. Dịch vụ của bên thứ ba</h2>
+<p>Kids Home TV sử dụng hoặc kết nối với các dịch vụ bên thứ ba để vận hành các chức năng:</p>
+<ul>
+<li><strong>Google Firebase Authentication và Cloud Firestore:</strong> xác thực ẩn danh và lưu/đồng bộ dữ liệu thiết bị, ghép nối và cài đặt.</li>
+<li><strong>YouTube Data API và trình phát nhúng YouTube:</strong> tìm kiếm video, lấy thông tin video và phát nội dung YouTube. Khi trình phát YouTube được sử dụng, YouTube/Google có thể xử lý dữ liệu kỹ thuật, cookie hoặc thông tin sử dụng theo chính sách riêng của họ.</li>
+<li><strong>Google Identity:</strong> chỉ khi người dùng chủ động chọn liên kết Google, ứng dụng sử dụng luồng xác nhận thiết bị và yêu cầu thông tin hồ sơ cơ bản (địa chỉ email) từ Google.</li>
+<li><strong>Cloudflare Worker:</strong> hỗ trợ chuyển tiếp yêu cầu trong luồng xác nhận Google. Dịch vụ này có thể xử lý dữ liệu kỹ thuật cần thiết để hoàn thành yêu cầu.</li>
+<li><strong>Thư viện và tài nguyên phân phối qua CDN:</strong> ứng dụng có thể tải thư viện cần thiết từ các nhà cung cấp CDN.</li>
+</ul>
+<p>Các dịch vụ bên thứ ba xử lý dữ liệu theo điều khoản và chính sách quyền riêng tư của chính họ. Kids Home TV không kiểm soát toàn bộ cách các nhà cung cấp này xử lý dữ liệu.</p>
+
+<h2>4. Chia sẻ thông tin</h2>
+<p>Chúng tôi không bán thông tin cá nhân. Dữ liệu chỉ được gửi đến các dịch vụ nêu trên khi cần để cung cấp chức năng ứng dụng, hoặc được đồng bộ với những thiết bị thuộc cùng nhóm gia đình đã ghép nối. Người dùng không nên ghép nối với thiết bị không thuộc quyền kiểm soát của gia đình mình.</p>
+
+<h2>5. Lưu trữ và bảo mật</h2>
+<p>Một số dữ liệu được lưu trong Firebase Cloud Firestore để đồng bộ giữa các thiết bị; một số dữ liệu được lưu trong bộ nhớ cục bộ của trình duyệt trên từng thiết bị. Chúng tôi áp dụng các quy tắc truy cập của Firebase để giới hạn việc đọc và ghi dữ liệu theo trạng thái xác thực và quyền ghép nối. Tuy nhiên, không có phương thức truyền tải hoặc lưu trữ điện tử nào bảo đảm an toàn tuyệt đối.</p>
+
+<h2>6. Lưu giữ và xóa dữ liệu</h2>
+<p>Dữ liệu cục bộ có thể được xóa bằng cách xóa dữ liệu trang web/bộ nhớ trình duyệt hoặc gỡ cài đặt ứng dụng tùy nền tảng. Dữ liệu đồng bộ trên Firebase có thể tiếp tục tồn tại cho đến khi được xóa khỏi cơ sở dữ liệu. Hiện tại, người dùng có thể ngắt kết nối và quản lý thiết bị đã ghép nối trong ứng dụng; việc ngắt kết nối không nhất thiết tự động xóa toàn bộ dữ liệu đã lưu trên Firebase. Để yêu cầu hỗ trợ xóa dữ liệu còn lưu trên hệ thống, vui lòng liên hệ qua địa chỉ email ở cuối chính sách.</p>
+
+<h2>7. Quyền riêng tư của trẻ em</h2>
+<p>Kids Home TV là ứng dụng hỗ trợ gia đình và phụ huynh quản lý thiết bị xem. Ứng dụng không chủ đích thu thập trực tiếp thông tin cá nhân của trẻ em và không yêu cầu trẻ tạo tài khoản. Nội dung video được tìm kiếm/phát từ YouTube; việc sử dụng YouTube chịu sự điều chỉnh của chính sách và cài đặt riêng của YouTube. Phụ huynh chịu trách nhiệm giám sát nội dung phù hợp với trẻ.</p>
+
+<h2>8. Quyền và lựa chọn của người dùng</h2>
+<p>Người dùng có thể ngừng sử dụng ứng dụng, ngắt ghép nối thiết bị, xóa dữ liệu cục bộ của trình duyệt, đăng xuất khỏi liên kết Google trong ứng dụng hoặc liên hệ với chúng tôi để hỏi về dữ liệu liên quan đến thiết bị của mình.</p>
+
+<h2>9. Thay đổi chính sách</h2>
+<p>Chính sách này có thể được cập nhật khi chức năng ứng dụng hoặc yêu cầu pháp lý thay đổi. Phiên bản mới sẽ được đăng tại trang này cùng ngày cập nhật.</p>
+
+<h2>10. Liên hệ</h2>
+<p>Nếu có câu hỏi, yêu cầu truy cập hoặc xóa dữ liệu, vui lòng liên hệ:</p>
+<p><strong>Kids Home TV – Người vận hành:</strong> Lê Vinh Quân<br>
+<strong>Email hỗ trợ:</strong> <a href="mailto:[YOUR-SUPPORT-EMAIL]">[CẦN THAY BẰNG EMAIL HỖ TRỢ THẬT]</a></p>
+<p class="date">English version: This page is currently provided in Vietnamese. An English translation can be added for the YouTube API compliance review.</p>
+</article><footer>© 2026 Kids Home TV</footer></main></body></html>
