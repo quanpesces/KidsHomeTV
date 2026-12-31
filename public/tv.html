@@ -81,7 +81,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 #youtubeCornerShield{position:absolute;right:0;bottom:0;width:min(34vw,420px);height:min(32vh,240px);z-index:9999;background:rgba(0,0,0,0.015);pointer-events:auto;touch-action:none;cursor:default}
 /* Chặn thao tác ở vùng logo YouTube nhưng không che hình ảnh */
 #youtubeBrandShield{position:absolute;left:0;top:0;width:clamp(150px,18vw,260px);height:clamp(62px,11vh,105px);z-index:10000;background:transparent;pointer-events:auto;touch-action:none;cursor:default}
-.player-x{position:absolute;top:calc(18px + env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);z-index:110;width:46px;height:46px;border:1px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s ease}
+.player-x{position:absolute;top:calc(18px + env(safe-area-inset-top));right:18px;left:auto;transform:none;z-index:110;width:46px;height:46px;border:1px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s ease}
 #playerWrap.show .player-x.visible{opacity:1;visibility:visible;pointer-events:auto}
 .player-x:focus{outline:3px solid #9bd4ff;outline-offset:2px}
 .playerbar{display:none!important}
