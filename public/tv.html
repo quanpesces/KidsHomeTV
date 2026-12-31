@@ -81,7 +81,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 #youtubeCornerShield{position:absolute;right:0;bottom:0;width:min(34vw,420px);height:min(32vh,240px);z-index:9999;background:rgba(0,0,0,0.015);pointer-events:auto;touch-action:none;cursor:default}
 /* Chặn thao tác ở vùng logo YouTube nhưng không che hình ảnh */
 #youtubeBrandShield{position:absolute;left:0;top:0;width:clamp(150px,18vw,260px);height:clamp(62px,11vh,105px);z-index:10000;background:transparent;pointer-events:auto;touch-action:none;cursor:default}
-.player-x{position:absolute;top:calc(18px + env(safe-area-inset-top));right:18px;left:auto;transform:none;z-index:110;width:46px;height:46px;border:1px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s ease}
+.player-x{position:absolute;top:calc(18px + env(safe-area-inset-top));left:18px;right:auto;transform:none;z-index:110;width:46px;height:46px;border:1px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #playerWrap.show .player-x.visible{opacity:1;visibility:visible;pointer-events:auto}
 .player-x:focus{outline:3px solid #9bd4ff;outline-offset:2px}
 .playerbar{display:none!important}
@@ -94,7 +94,7 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 .status{color:#65e68a;font-weight:800}
 .hidden{display:none!important}
 @media(max-width:1100px){.brand{min-width:auto}.topnav{gap:4px}.navbtn{padding:10px}.hero{height:34vh}.video{width:23%;min-width:23%}.thumb{height:16vh}}
- #playerTimeBadge{position:absolute;top:18px;right:22px;z-index:170;padding:9px 15px;border-radius:12px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:clamp(16px,1.8vw,24px);font-weight:900;pointer-events:none;text-shadow:0 1px 3px #000} #playerWrap:not(.show) #playerTimeBadge{display:none}.hero.home-banner{width:100%;height:auto;aspect-ratio:3.2/1;min-height:0;max-height:none;flex:0 0 auto;padding:0;background:#159fe8;border-radius:22px;display:block;position:relative;overflow:hidden}
+ #playerTimeBadge{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));top:auto;right:22px;z-index:170;padding:9px 15px;border-radius:12px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:clamp(16px,1.8vw,24px);font-weight:900;pointer-events:none;text-shadow:0 1px 3px #000} #playerWrap:not(.show) #playerTimeBadge{display:none}.hero.home-banner{width:100%;height:auto;aspect-ratio:3.2/1;min-height:0;max-height:none;flex:0 0 auto;padding:0;background:#159fe8;border-radius:22px;display:block;position:relative;overflow:hidden}
 .hero-banner-image{display:block;position:absolute;z-index:1;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
 .home-banner-play{position:absolute;left:25%;top:59%;width:48%;height:36%;border:0;border-radius:999px;background:transparent;cursor:pointer;z-index:3}
 .home-banner-play:focus{outline:4px solid #fff;outline-offset:3px;background:#ffffff18}
