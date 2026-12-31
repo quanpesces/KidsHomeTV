@@ -69,13 +69,21 @@ service cloud.firestore {
     && exists(/databases/$(database)/documents/tv_pairings/$(request.resource.data.tvId))
     && get(/databases/$(database)/documents/tv_pairings/$(request.resource.data.tvId)).data.status == 'paired'
     && get(/databases/$(database)/documents/tv_pairings/$(request.resource.data.tvId)).data.householdId == request.resource.data.householdId;
-   allow update: if request.auth != null
-    && resource.data.status == 'waiting'
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','approvedBy','decidedAt'])
-    && request.resource.data.status in ['approved','rejected']
-    && exists(/databases/$(database)/documents/households/$(resource.data.householdId)/phones/$(request.auth.uid))
-    && get(/databases/$(database)/documents/households/$(resource.data.householdId)/phones/$(request.auth.uid)).data.role == 'primary'
-    && request.resource.data.approvedBy == request.auth.uid;
+   allow update: if request.auth != null && (
+    (resource.data.status == 'waiting'
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','approvedBy','decidedAt'])
+     && request.resource.data.status in ['approved','rejected']
+     && exists(/databases/$(database)/documents/households/$(resource.data.householdId)/phones/$(request.auth.uid))
+     && get(/databases/$(database)/documents/households/$(resource.data.householdId)/phones/$(request.auth.uid)).data.role == 'primary'
+     && request.resource.data.approvedBy == request.auth.uid)
+    ||
+    (resource.data.requesterUid == request.auth.uid
+     && resource.data.status in ['approved','rejected']
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','createdAt','deviceName','tvId'])
+     && request.resource.data.status == 'waiting'
+     && request.resource.data.householdId == resource.data.householdId
+     && request.resource.data.requesterUid == request.auth.uid)
+   );
    allow delete: if false;
   }
 
@@ -146,7 +154,10 @@ service cloud.firestore {
      && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt'])
       || ( !('role' in resource.data)
        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
-       && request.resource.data.role == 'primary'));
+       && request.resource.data.role == 'primary'
+       && resource.data.pairCode is string
+       && get(/databases/$(database)/documents/tv_pairings/$(resource.data.pairCode)).data.phoneUid == request.auth.uid
+       && get(/databases/$(database)/documents/tv_pairings/$(resource.data.pairCode)).data.householdId == householdId));
     allow delete: if request.auth != null && request.auth.uid == phoneUid;
    }
 
