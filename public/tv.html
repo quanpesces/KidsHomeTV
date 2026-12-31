@@ -508,7 +508,7 @@ function playItem(v){
   const id=v.id||new URL(v.url).searchParams.get("v");
   clearTimeout(playerEndTimer);
   $('playerWrap').classList.add("show");
-  $('player').innerHTML=`<iframe id="khtvYoutubePlayer" width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&rel=0&iv_load_policy=3&modestbranding=1&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  $('player').innerHTML=`<iframe id="khtvYoutubePlayer" width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&rel=0&iv_load_policy=3&modestbranding=1&controls=1&playsinline=0&fs=0" title="Kids Home TV video player" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
   window.currentTVPlayingVideo={...v,id};syncTVCurrentVideo(window.currentTVPlayingVideo,true);
   // Tự đóng trình phát ngay khi video kết thúc, không để màn hình video đề xuất của YouTube xuất hiện.
   const duration=Number(v.durationSeconds||0);
