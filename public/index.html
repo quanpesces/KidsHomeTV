@@ -449,8 +449,9 @@ input:focus,input:active,select:focus,textarea:focus{
  <p class="sub">Tìm video YouTube phù hợp cho trẻ em, sau đó gửi phát trên TV đã ghép nối.</p>
  <div style="display:flex;gap:8px"><input id="phoneVideoQuery" type="search" placeholder="Nhập tên video..." style="min-width:0;flex:1;padding:12px;border:1px solid #d5d9ec;border-radius:12px;font-size:16px"><button class="primary" id="phoneVideoSearchBtn" type="button">Tìm</button></div>
  <div id="phoneTVNow" style="margin:12px 0;padding:12px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc">
-  <b style="display:block;margin-bottom:6px">📺 TV đang xem</b><div id="phoneTVNowContent" style="font-size:13px;color:#475467">Đang kết nối trạng thái TV…</div>
-  <div id="phoneTVDeviceList" style="margin-top:10px;display:grid;gap:8px"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px"><b>📺 TV đang xem</b><button id="phoneTVManageToggle" type="button" class="secondary" aria-expanded="false" style="padding:5px 10px;font-size:12px">Quản lý TV ▾</button></div><div id="phoneTVNowContent" style="font-size:13px;color:#475467">Đang kết nối trạng thái TV…</div>
+  <div id="phoneTVDeviceList" style="margin-top:10px;display:grid;gap:7px"></div>
+  <div id="phoneTVManagePanel" style="display:none;margin-top:8px;padding:8px;border-radius:10px;background:#eef2f8"><div style="font-size:12px;color:#667085;margin-bottom:6px">Chọn TV để đổi tên hoặc xóa khỏi điện thoại</div><div id="phoneTVManageList" style="display:grid;gap:7px"></div></div>
  </div>
  <div style="margin:10px 0">
   <button id="phoneTVHistoryToggle" type="button" class="secondary" aria-expanded="false" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px">🕘 Xem lịch sử đã xem <span id="phoneTVHistoryCount" style="margin-left:auto;margin-right:8px;color:#667085">0</span><span id="phoneTVHistoryArrow">＋</span></button>
@@ -525,12 +526,15 @@ async function registerPairedTV(householdId,deviceId,db){
  renderPairedTVList();
 }
 function renderPairedTVList(){
- const host=document.getElementById('phoneTVDeviceList');if(!host)return;
+ const host=document.getElementById('phoneTVDeviceList'),manage=document.getElementById('phoneTVManageList');if(!host||!manage)return;
  let list=[];try{list=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]');}catch(_){}
- host.innerHTML=list.map(x=>'<div style="display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #d8deea;border-radius:10px;background:#fff"><button type="button" data-select-tv="'+phoneEscape(x.householdId+'::'+x.deviceId)+'" style="flex:1;min-width:0;text-align:left;background:transparent;color:#17214d;font-weight:700;padding:5px">📺 '+phoneEscape(x.label||('TV '+x.deviceId.slice(-5)))+'</button><button type="button" data-rename-tv="'+phoneEscape(x.householdId+'::'+x.deviceId)+'" style="padding:7px 9px;border-radius:8px;background:#edf2ff;color:#25458b">Đổi tên</button><button type="button" data-remove-tv="'+phoneEscape(x.householdId+'::'+x.deviceId)+'" style="padding:7px 9px;border-radius:8px;background:#fff0f1;color:#a51f32">Xóa</button></div>').join('');
- host.querySelectorAll('[data-select-tv]').forEach(b=>b.onclick=()=>{const [h,id]=b.dataset.selectTv.split('::');localStorage.setItem('khtv_household_id',h);localStorage.setItem('khtv_selected_tv_id',id);listenPhoneTVState();});
- host.querySelectorAll('[data-rename-tv]').forEach(b=>b.onclick=()=>renamePairedTV(b.dataset.renameTv));
- host.querySelectorAll('[data-remove-tv]').forEach(b=>b.onclick=()=>removePairedTV(b.dataset.removeTv));
+ const sh=localStorage.getItem('khtv_household_id')||'',si=localStorage.getItem('khtv_selected_tv_id')||'';
+ host.innerHTML=list.map(x=>'<button type="button" data-select-tv="'+phoneEscape(x.householdId+'::'+x.deviceId)+'" style="width:100%;text-align:left;padding:9px 11px;border:1px solid '+(x.householdId===sh&&x.deviceId===si?'#6379c8':'#d8deea')+';border-radius:10px;background:'+(x.householdId===sh&&x.deviceId===si?'#edf2ff':'#fff')+';color:#17214d;font-weight:700">📺 '+phoneEscape(x.label||('TV '+x.deviceId.slice(-5)))+(x.householdId===sh&&x.deviceId===si?'　✓ Đang chọn':'')+'</button>').join('')||'<div style="font-size:12px;color:#667085">Chưa có TV ghép nối.</div>';
+ manage.innerHTML=list.map(x=>'<div style="display:flex;align-items:center;gap:7px;padding:7px;border:1px solid #d8deea;border-radius:9px;background:#fff"><span style="flex:1;min-width:0;font-size:13px;font-weight:600;color:#17214d">📺 '+phoneEscape(x.label||('TV '+x.deviceId.slice(-5)))+'</span><button type="button" data-rename-tv="'+phoneEscape(x.householdId+'::'+x.deviceId)+'" style="padding:6px 8px;border-radius:8px;background:#edf2ff;color:#25458b">Đổi tên</button><button type="button" data-remove-tv="'+phoneEscape(x.householdId+'::'+x.deviceId)+'" style="padding:6px 8px;border-radius:8px;background:#fff0f1;color:#a51f32">Xóa</button></div>').join('')||'<div style="font-size:12px;color:#667085">Chưa có TV để quản lý.</div>';
+ host.querySelectorAll('[data-select-tv]').forEach(b=>b.onclick=()=>{const [h,id]=b.dataset.selectTv.split('::');localStorage.setItem('khtv_household_id',h);localStorage.setItem('khtv_selected_tv_id',id);renderPairedTVList();listenPhoneTVState();});
+ manage.querySelectorAll('[data-rename-tv]').forEach(b=>b.onclick=()=>renamePairedTV(b.dataset.renameTv));
+ manage.querySelectorAll('[data-remove-tv]').forEach(b=>b.onclick=()=>removePairedTV(b.dataset.removeTv));
+ const t=document.getElementById('phoneTVManageToggle'),p=document.getElementById('phoneTVManagePanel');if(t&&p&&!t.dataset.bound){t.dataset.bound='1';t.onclick=()=>{const show=p.style.display==='none';p.style.display=show?'block':'none';t.textContent=show?'Ẩn quản lý ▴':'Quản lý TV ▾';t.setAttribute('aria-expanded',String(show));};}
 }
 async function renamePairedTV(key){
  const [householdId,deviceId]=key.split('::');let list=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]'),item=list.find(x=>x.householdId===householdId&&x.deviceId===deviceId);if(!item)return;
