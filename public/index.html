@@ -665,7 +665,7 @@ function getPhoneDeviceName(){
  return (model+' · '+browser).slice(0,80);
 }
 let phoneConnectionRequestUnsub=null,ownPhoneRequestUnsub=null;
-async function watchOwnPhoneConnectionRequest(householdId,uid){
+async async function watchOwnPhoneConnectionRequest(householdId,uid){
  if(ownPhoneRequestUnsub)ownPhoneRequestUnsub();
  const {db}=await ensurePhoneFirebase();
  ownPhoneRequestUnsub=db.collection('tv_connection_requests').doc(uid).onSnapshot(async snap=>{
