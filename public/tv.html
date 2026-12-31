@@ -240,13 +240,14 @@ function showPair(){$('pairPanel').classList.add('show');$('settingsPanel').clas
 const GOOGLE_LOGIN_WORKER = "https://kids-home-tv-login.sparkling-credit-3cbe.workers.dev";
 let googlePollTimer=null, googleDeviceCode=null, googleLoginExpires=0, googlePollInterval=5;
 function updateGoogleAccountUI(){
-  const email=localStorage.getItem("khtv_google_email")||"";
-  const loggedIn=!!email;
-  $("googleAccountBadge").textContent=loggedIn?("Đã đăng nhập: "+email):"";
-  $("googleAccountBadge").classList.toggle("hidden",!loggedIn);
-  $("googleAccountBox").classList.toggle("hidden",!loggedIn);
-  $("googleAccountText").textContent=loggedIn?("Tài khoản Google: "+email):"";
-  $("showGoogleLogin").classList.toggle("hidden",loggedIn);
+  // Chỉ hiển thị trạng thái đã liên kết Google; không đưa email cá nhân lên màn hình TV.
+  // Luồng OAuth hiện tại chỉ xác thực Google Identity, không cung cấp trạng thái YouTube Premium.
+  const loggedIn=!!localStorage.getItem("khtv_google_email");
+  const badge=$("googleAccountBadge"),box=$("googleAccountBox"),accountText=$("googleAccountText"),loginButton=$("showGoogleLogin");
+  if(badge){badge.textContent=loggedIn?"Đã liên kết Google":"";badge.classList.toggle("hidden",!loggedIn);}
+  if(box)box.classList.toggle("hidden",!loggedIn);
+  if(accountText)accountText.textContent=loggedIn?"Tài khoản Google đã liên kết":"";
+  if(loginButton)loginButton.classList.toggle("hidden",loggedIn);
 }
 function logoutGoogleAccount(){
   localStorage.removeItem("khtv_google_email");
