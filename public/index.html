@@ -863,10 +863,12 @@ function renderPhoneTVState(data){
  if(!nowBox||!historyBox)return;
  const current=data.tvCurrentVideo;
  if(current&&current.videoId&&current.playing){
+  nowBox.style.display='';
   nowBox.innerHTML='<div style="display:flex;gap:9px;align-items:center"><img src="'+phoneEscape(current.thumbnail||'')+'" style="width:100px;aspect-ratio:16/9;object-fit:cover;border-radius:8px"><div style="min-width:0"><b>'+phoneEscape(current.title||'Đang phát video')+'</b><div style="color:#16803c;margin-top:4px">● Đang phát trên TV</div></div></div>';
- }else if(current&&current.title){
-  nowBox.innerHTML='<b>'+phoneEscape(current.title)+'</b><div style="color:#667085;margin-top:4px">Đã dừng phát</div>';
- }else nowBox.textContent='TV chưa phát video nào.';
+ }else{
+  nowBox.style.display='none';
+  nowBox.innerHTML='';
+ }
  const list=(Array.isArray(data.tvWatchHistory)?data.tvWatchHistory:[]).slice().sort((a,b)=>(Number(b.watchedAt)||0)-(Number(a.watchedAt)||0));
  const count=document.getElementById('phoneTVHistoryCount');if(count)count.textContent=String(list.length);
  const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
