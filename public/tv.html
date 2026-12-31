@@ -598,16 +598,18 @@ async function createPairing(){
     const pairToken=randomPairToken();
     const expiresAt=firebase.firestore.Timestamp.fromMillis(Date.now()+180000);
     const ref=db.collection("tv_pairings").doc(pairCode);
-    // Mỗi TV có household riêng, định danh bằng UID Firebase ẩn danh cố định của TV.
-    const householdId=firebaseAuth.currentUser.uid;
+    // Giữ nguyên household của TV đã ghép đôi; TV mới tự tạo household theo UID ẩn danh ổn định.
+    const householdId=localStorage.getItem("khtv_household_id")||firebaseAuth.currentUser.uid;
     const householdRef=db.collection("households").doc(householdId);
-    await householdRef.set({
-      ownerUid:householdId,tvId,tvUid:householdId,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-    },{merge:true});
+    if(!localStorage.getItem("khtv_household_id")){
+      await householdRef.set({
+        ownerUid:householdId,tvId,tvUid:firebaseAuth.currentUser.uid,
+        createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+      },{merge:true});
+    }
     const pairData={
-      tvId, tvUid:householdId, householdId, code:pairCode, status:"waiting",
+      tvId, tvUid:firebaseAuth.currentUser.uid, householdId, code:pairCode, status:"waiting",
       pairToken, createdAt:firebase.firestore.FieldValue.serverTimestamp(), expiresAt
     };
     await ref.set(pairData);
