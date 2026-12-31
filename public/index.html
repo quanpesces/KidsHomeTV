@@ -450,6 +450,7 @@ input:focus,input:active,select:focus,textarea:focus{
  <div style="display:flex;gap:8px"><input id="phoneVideoQuery" type="search" placeholder="Nhập tên video..." style="min-width:0;flex:1;padding:12px;border:1px solid #d5d9ec;border-radius:12px;font-size:16px"><button class="primary" id="phoneVideoSearchBtn" type="button">Tìm</button></div>
  <div id="phoneTVNow" style="margin:12px 0;padding:12px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc">
   <b style="display:block;margin-bottom:6px">📺 TV đang xem</b><div id="phoneTVNowContent" style="font-size:13px;color:#475467">Đang kết nối trạng thái TV…</div>
+  <div id="phoneTVDeviceList" style="margin-top:10px;display:grid;gap:8px"></div>
  </div>
  <div style="margin:10px 0">
   <button id="phoneTVHistoryToggle" type="button" class="secondary" aria-expanded="false" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px">🕘 Xem lịch sử đã xem <span id="phoneTVHistoryCount" style="margin-left:auto;margin-right:8px;color:#667085">0</span><span id="phoneTVHistoryArrow">＋</span></button>
@@ -509,6 +510,52 @@ async function approveTVAction(authId){
  document.getElementById('tvCodeStatus').textContent='Đã xác nhận thành công.';
  toast(d.purpose==='settings'?'Đã xác nhận mở Cài đặt trên TV.':'Đã xác nhận mở khóa TV.');
 }
+async function registerPairedTV(householdId,deviceId,db){
+ const ref=db.collection('households').doc(householdId).collection('devices').doc(deviceId);
+ const snap=await ref.get(),oldName=(snap.exists&&snap.data()?.name)||('TV '+deviceId.slice(-5).toUpperCase());
+ const suggested=oldName.startsWith('TV ')?'':oldName;
+ const entered=prompt('Đặt tên cho tivi vừa ghép nối:',suggested);
+ const label=String(entered===null||!entered.trim()?oldName:entered.trim()).slice(0,40);
+ await ref.set({name:label,deviceId,platform:'tv',paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ let list=[];try{list=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]');}catch(_){}
+ list=list.filter(x=>x&&!(x.householdId===householdId&&x.deviceId===deviceId));
+ list.push({householdId,deviceId,label});
+ localStorage.setItem('khtv_paired_tvs',JSON.stringify(list));
+ localStorage.setItem('khtv_household_id',householdId);localStorage.setItem('khtv_selected_tv_id',deviceId);
+ renderPairedTVList();
+}
+function renderPairedTVList(){
+ const host=document.getElementById('phoneTVDeviceList');if(!host)return;
+ let list=[];try{list=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]');}catch(_){}
+ host.innerHTML=list.map(x=>'<div style="display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #d8deea;border-radius:10px;background:#fff"><button type="button" data-select-tv="'+phoneEscape(x.householdId+'::'+x.deviceId)+'" style="flex:1;min-width:0;text-align:left;background:transparent;color:#17214d;font-weight:700;padding:5px">📺 '+phoneEscape(x.label||('TV '+x.deviceId.slice(-5)))+'</button><button type="button" data-rename-tv="'+phoneEscape(x.householdId+'::'+x.deviceId)+'" style="padding:7px 9px;border-radius:8px;background:#edf2ff;color:#25458b">Đổi tên</button><button type="button" data-remove-tv="'+phoneEscape(x.householdId+'::'+x.deviceId)+'" style="padding:7px 9px;border-radius:8px;background:#fff0f1;color:#a51f32">Xóa</button></div>').join('');
+ host.querySelectorAll('[data-select-tv]').forEach(b=>b.onclick=()=>{const [h,id]=b.dataset.selectTv.split('::');localStorage.setItem('khtv_household_id',h);localStorage.setItem('khtv_selected_tv_id',id);listenPhoneTVState();});
+ host.querySelectorAll('[data-rename-tv]').forEach(b=>b.onclick=()=>renamePairedTV(b.dataset.renameTv));
+ host.querySelectorAll('[data-remove-tv]').forEach(b=>b.onclick=()=>removePairedTV(b.dataset.removeTv));
+}
+async function renamePairedTV(key){
+ const [householdId,deviceId]=key.split('::');let list=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]'),item=list.find(x=>x.householdId===householdId&&x.deviceId===deviceId);if(!item)return;
+ const name=prompt('Nhập tên mới cho tivi:',item.label||'');if(name===null||!name.trim())return;
+ const label=name.trim().slice(0,40);try{const {db}=await ensurePhoneFirebase();await db.collection('households').doc(householdId).collection('devices').doc(deviceId).set({name:label,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});item.label=label;localStorage.setItem('khtv_paired_tvs',JSON.stringify(list));renderPairedTVList();}catch(e){toast('Không đổi được tên TV: '+(e.message||e));}
+}
+async function removePairedTV(key){
+ const [householdId,deviceId]=key.split('::');if(!confirm('Xóa TV này khỏi danh sách kết nối trên điện thoại? Lịch sử và cài đặt trên TV vẫn được giữ.'))return;
+ try{
+  const {db,uid}=await ensurePhoneFirebase();const list=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]');
+  await db.collection('households').doc(householdId).collection('devices').doc(deviceId).set({paired:false,unpairedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  const next=list.filter(x=>!(x.householdId===householdId&&x.deviceId===deviceId));localStorage.setItem('khtv_paired_tvs',JSON.stringify(next));
+  if(localStorage.getItem('khtv_household_id')===householdId&&localStorage.getItem('khtv_selected_tv_id')===deviceId){
+   if(next.length){localStorage.setItem('khtv_household_id',next[0].householdId);localStorage.setItem('khtv_selected_tv_id',next[0].deviceId);}
+   else{localStorage.removeItem('khtv_household_id');localStorage.removeItem('khtv_selected_tv_id');}
+   if(window.phoneTVStateListener){window.phoneTVStateListener();window.phoneTVStateListener=null;}
+   if(window.phoneTVDevicesListener){window.phoneTVDevicesListener();window.phoneTVDevicesListener=null;window.phoneTVDevicesHousehold=null;}
+   if(tvAuthorizationUnsubscribe){tvAuthorizationUnsubscribe();tvAuthorizationUnsubscribe=null;}
+   refreshPhonePairingUI();
+  }
+  renderPairedTVList();listenPhoneTVState();toast('Đã xóa TV khỏi danh sách điện thoại.');
+ }catch(e){toast('Không xóa được TV: '+(e.message||e));}
+}
+document.addEventListener('DOMContentLoaded',renderPairedTVList);
+
 async function completeTVPairingByCode(code){
  if(!/^tv_[A-Za-z0-9_-]{5,40}$/.test(String(code||'')))throw new Error('ID TV không đúng định dạng. Hãy nhập đầy đủ ID hiển thị trên TV.');
  const {db,uid}=await ensurePhoneFirebase();
@@ -558,6 +605,7 @@ async function completeTVPairingByCode(code){
  pairedTVs=pairedTVs.filter(x=>x&&!(x.householdId===householdId&&x.deviceId===deviceId));
  pairedTVs.push({householdId,deviceId,label:'TV '+deviceId.slice(-8).toUpperCase()});
  localStorage.setItem('khtv_paired_tvs',JSON.stringify(pairedTVs));
+ await registerPairedTV(householdId,deviceId,db);
  listenPhoneTVState();
  const remote=document.getElementById('remotePanel');if(remote)remote.classList.remove('hidden');
  const status=document.getElementById('connectionStatus');if(status)status.textContent='Đã ghép đôi thành công với Kids Home TV.';
@@ -607,6 +655,7 @@ async function watchOwnPhoneConnectionRequest(householdId,uid){
    try{
     await db.collection('households').doc(householdId).collection('phones').doc(uid).set({phoneUid:uid,deviceName:getPhoneDeviceName(),role:'member',approvedRequestId:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()});
     localStorage.removeItem('khtv_pending_connection_request');localStorage.setItem('khtv_household_id',householdId);localStorage.setItem('khtv_selected_tv_id',d.tvId||'');
+    if(d.tvId)await registerPairedTV(householdId,d.tvId,db);
     if(ownPhoneRequestUnsub){ownPhoneRequestUnsub();ownPhoneRequestUnsub=null;}
     if(status)status.textContent='Đã được cấp quyền kết nối thành công.';
     toast('Điện thoại quản lý chính đã cấp quyền cho thiết bị này.');refreshPhonePairingUI();
@@ -838,6 +887,7 @@ function listenPhoneTVState(){
      localStorage.setItem('khtv_paired_tvs',JSON.stringify(pairedTVs));
      const selectedHome=localStorage.getItem('khtv_household_id')||householdId,selectedDevice=selectedPhoneTVId();
      picker.innerHTML=pairedTVs.map(x=>'<option value="'+phoneEscape(x.householdId+'::'+x.deviceId)+'">'+phoneEscape(x.label||('TV '+x.deviceId.slice(-5)))+'</option>').join('');
+     renderPairedTVList();
      const chosen=selectedHome+'::'+selectedDevice;
      if(pairedTVs.length){picker.value=pairedTVs.some(x=>x.householdId+'::'+x.deviceId===chosen)?chosen:pairedTVs[0].householdId+'::'+pairedTVs[0].deviceId;}
      else picker.innerHTML='<option value="">Chưa có TV ghép nối</option>';
