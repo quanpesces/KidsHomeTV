@@ -541,7 +541,7 @@ async function removePairedTV(key){
  const [householdId,deviceId]=key.split('::');if(!confirm('Xóa TV này khỏi danh sách kết nối trên điện thoại? Lịch sử và cài đặt trên TV vẫn được giữ.'))return;
  try{
   const {db,uid}=await ensurePhoneFirebase();const list=JSON.parse(localStorage.getItem('khtv_paired_tvs')||'[]');
-  await db.collection('households').doc(householdId).collection('devices').doc(deviceId).set({paired:false,unpairedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  await db.collection('households').doc(householdId).collection('devices').doc(deviceId).set({paired:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   const next=list.filter(x=>!(x.householdId===householdId&&x.deviceId===deviceId));localStorage.setItem('khtv_paired_tvs',JSON.stringify(next));
   if(localStorage.getItem('khtv_household_id')===householdId&&localStorage.getItem('khtv_selected_tv_id')===deviceId){
    if(next.length){localStorage.setItem('khtv_household_id',next[0].householdId);localStorage.setItem('khtv_selected_tv_id',next[0].deviceId);}
