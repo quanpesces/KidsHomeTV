@@ -575,12 +575,25 @@ async function completeTVPairingByCode(code){
   if(typeof d.householdId!=='string'||!d.householdId)throw new Error('Mã ghép đôi không hợp lệ.');
  }else{
   await householdRef.set({ownerUid:uid,tvId:d.tvId,tvUid:d.tvUid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-  await householdRef.collection('settings').doc('tv').set({paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  await householdRef.phoneTVRef(db,householdId).set({paired:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
  }
  await pairRef.update({status:'paired',householdId,phoneUid:uid,pairedAt:firebase.firestore.FieldValue.serverTimestamp()});
  const confirmed=await pairRef.get(),finalData=confirmed.data()||{};
  if(finalData.status!=='paired'||finalData.householdId!==householdId||finalData.phoneUid!==uid)throw new Error('TV chưa xác nhận ghép đôi. Hãy thử lại.');
  await householdRef.collection('phones').doc(uid).set({phoneUid:uid,pairCode:code,createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ const deviceId=String(d.tvId||'').trim();if(!deviceId)throw new Error('TV không có mã thiết bị hợp lệ.');
+ const devicesRef=householdRef.collection('devices'),existingDevices=await devicesRef.get();
+ const deviceRef=devicesRef.doc(deviceId);
+ await deviceRef.set({deviceId,name:'TV '+deviceId.slice(-5),platform:'tv',tvUid:d.tvUid||null,paired:true,pairedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ const deviceStateRef=deviceRef.collection('settings').doc('main');
+ const deviceState=await deviceStateRef.get();
+ if(!deviceState.exists){
+  let legacyData={};
+  if(existingDevices.empty){const legacy=await householdRef.collection('settings').doc('tv').get();if(legacy.exists)legacyData=legacy.data()||{};}
+  await deviceStateRef.set({...legacyData,paired:true,deviceId,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+ }
+ localStorage.setItem('khtv_legacy_tv_id',deviceId);
+ localStorage.setItem('khtv_selected_tv_id',deviceId);
  localStorage.setItem('khtv_household_id',householdId);
  listenPhoneTVState();
  const remote=document.getElementById('remotePanel');if(remote)remote.classList.remove('hidden');
@@ -756,10 +769,12 @@ function renderPhoneTVState(data){
   return '<section style="margin:5px 0 12px"><b style="display:block;padding:7px 9px;background:#edf5ff;border-radius:9px;color:#173b70;text-transform:capitalize">'+heading+' <span style="font-weight:500;color:#667085">('+groups[key].length+')</span></b>'+rows+'</section>';
  }).join(''):'Chưa có lịch sử xem.';
 }
+function selectedPhoneTVId(){return localStorage.getItem('khtv_selected_tv_id')||localStorage.getItem('khtv_legacy_tv_id')||'legacy-tv';}
+function phoneTVRef(db,householdId){return db.collection('households').doc(householdId).collection('devices').doc(selectedPhoneTVId()).collection('settings').doc('main');}
 function listenPhoneTVState(){
  const householdId=localStorage.getItem('khtv_household_id');if(!householdId)return;
  ensurePhoneFirebase().then(({db})=>{
-  const ref=db.collection('households').doc(householdId).collection('settings').doc('tv');
+  const ref=db.collection('households').doc(householdId).phoneTVRef(db,householdId);
   if(window.phoneTVStateListener)window.phoneTVStateListener();
   window.phoneTVStateListener=ref.onSnapshot(s=>{if(s.exists)renderPhoneTVState(s.data()||{});},e=>{const n=document.getElementById('phoneTVNowContent');if(n)n.textContent='Không đọc được trạng thái TV: '+e.message;});
  }).catch(e=>{const n=document.getElementById('phoneTVNowContent');if(n)n.textContent='Chưa kết nối được TV: '+e.message;});
@@ -793,12 +808,12 @@ async function sendPhoneVideoToTV(videoId,title){
   const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});
   if(uid!==householdId&&!member.exists)throw new Error('Điện thoại chưa được ghép nối.');
   const requestId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());
-  await db.collection('households').doc(householdId).collection('settings').doc('tv').set({remoteVideo:{action:'play',videoId,title:String(title||'Video').slice(0,180),requestedBy:uid,updatedAt:Date.now(),requestId}},{merge:true});
+  await db.collection('households').doc(householdId).phoneTVRef(db,householdId).set({remoteVideo:{action:'play',videoId,title:String(title||'Video').slice(0,180),requestedBy:uid,updatedAt:Date.now(),requestId}},{merge:true});
   const results=document.getElementById('phoneVideoResults'),toggle=document.getElementById('phoneVideoToggleResults');
   if(results){results.style.display='none';}
   if(toggle){toggle.textContent='Hiện kết quả';}
   status.textContent='Đã gửi lệnh. Đang chờ TV phản hồi…';
-  const tvRef=db.collection('households').doc(householdId).collection('settings').doc('tv');
+  const tvRef=db.collection('households').doc(householdId).phoneTVRef(db,householdId);
   const stop=tvRef.onSnapshot(s=>{const ack=s.exists?(s.data()||{}).remoteVideoStatus:null;if(!ack||ack.requestId!==requestId)return;status.textContent=ack.status==='blocked'?'TV đã nhận lệnh nhưng đang khóa: '+(ack.message||''):'TV đã nhận lệnh và mở trình phát. Nếu chưa có hình/tiếng, kiểm tra kết nối Internet của TV.';stop();},e=>{status.textContent='Đã gửi nhưng không nhận được phản hồi từ TV: '+e.message;});
  }catch(e){status.textContent='Không gửi được video: '+(e.message||e);}
 }
@@ -810,7 +825,7 @@ async function sendPhonePlaybackControl(action){
   const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});
   if(uid!==householdId&&!member.exists)throw new Error('Điện thoại chưa được ghép nối.');
   const requestId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());
-  await db.collection('households').doc(householdId).collection('settings').doc('tv').set({remoteVideo:{action,requestedBy:uid,updatedAt:Date.now(),requestId}},{merge:true});
+  await db.collection('households').doc(householdId).phoneTVRef(db,householdId).set({remoteVideo:{action,requestedBy:uid,updatedAt:Date.now(),requestId}},{merge:true});
   status.textContent=action==='pause'?'Đã gửi lệnh tạm dừng đến TV.':'Đã gửi lệnh tiếp tục phát đến TV.';
  }catch(e){status.textContent='Không điều khiển được video: '+(e.message||e);}
 }
@@ -818,7 +833,7 @@ async function stopPhoneVideoOnTV(){
  const householdId=localStorage.getItem('khtv_household_id'),status=document.getElementById('phoneVideoStatus');
  if(!householdId){status.textContent='Điện thoại chưa ghép nối.';return;}
  try{const {db,uid}=await ensurePhoneFirebase();const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});if(uid!==householdId&&!member.exists)throw new Error('Điện thoại chưa được ghép nối.');
- await db.collection('households').doc(householdId).collection('settings').doc('tv').set({remoteVideo:{action:'stop',requestedBy:uid,updatedAt:Date.now(),requestId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random())}},{merge:true});status.textContent='Đã gửi lệnh dừng video.';}catch(e){status.textContent='Không dừng được: '+(e.message||e);}
+ await db.collection('households').doc(householdId).phoneTVRef(db,householdId).set({remoteVideo:{action:'stop',requestedBy:uid,updatedAt:Date.now(),requestId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random())}},{merge:true});status.textContent='Đã gửi lệnh dừng video.';}catch(e){status.textContent='Không dừng được: '+(e.message||e);}
 }
 function showSection(id){document.querySelectorAll('#timePanel,#appsPanel,#blockPanel,#alertsPanel,#phoneVideoSearchPanel').forEach(e=>e.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'})}
 async function saveTVTimeLimit(){
@@ -830,7 +845,7 @@ async function saveTVTimeLimit(){
   const {db,uid}=await ensurePhoneFirebase();
   const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});if(uid!==householdId&&!member.exists)throw new Error('Điện thoại này chưa được ghép nối với TV.');
   const rawMinutes=String(document.getElementById('minutes').value??'').trim();if(rawMinutes==='')throw new Error('Vui lòng nhập số phút.');const minutes=Number(rawMinutes);if(!Number.isInteger(minutes)||minutes<0||minutes>1440)throw new Error('Số phút phải là số nguyên từ 0 đến 1440.');
-  await db.collection('households').doc(householdId).collection('settings').doc('tv').set({
+  await db.collection('households').doc(householdId).phoneTVRef(db,householdId).set({
    paired:true,dailyLimitMinutes:minutes,timerResetAt:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   },{merge:true});
   status.textContent='Đã lưu và gửi sang TV: '+(minutes?minutes+' phút mỗi lần mở ứng dụng.':'Không giới hạn thời gian.');
@@ -846,7 +861,7 @@ async function endTVViewingNow(){
   status.textContent='Đang gửi lệnh kết thúc thời gian xem…';
   const {db,uid}=await ensurePhoneFirebase();
   const member=await db.collection('households').doc(householdId).collection('phones').doc(uid).get({source:'server'});if(uid!==householdId&&!member.exists)throw new Error('Điện thoại này chưa được ghép nối với TV.');
-  await db.collection('households').doc(householdId).collection('settings').doc('tv').set({forceLockAt:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  await db.collection('households').doc(householdId).phoneTVRef(db,householdId).set({forceLockAt:Date.now(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   status.textContent='Đã gửi lệnh khóa TV. Chỉ điện thoại mới có thể cấp thời gian xem mới.';
   toast('Đã yêu cầu khóa Kids Home TV.');
  }catch(e){status.textContent='Không gửi được lệnh khóa: '+(e.message||e);}
