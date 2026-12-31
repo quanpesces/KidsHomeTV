@@ -485,8 +485,19 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
     }
     if(box.querySelectorAll(".video").length===0)status.textContent="Không tìm thấy video phù hợp.";
   }catch(err){
-    console.error("Không cập nhật được video trang chủ:",err);
-    status.textContent="Không tải thêm được video: "+err.message;
+    console.error("Không tải thêm được video trang chủ:",err);
+    const hasVideos=homeVideoItems.length>0||box.querySelectorAll(".video").length>0;
+    const quotaError=/quotaExceeded|dailyLimitExceeded|quota.*exceed|exceeded.*quota|limit.*exceed/i.test(String(err&&err.message||err));
+    if(hasVideos){
+      // Keep all previously loaded cards playable; stop retrying the exhausted API.
+      if(quotaError)homeVideoEnd=true;
+      status.textContent="";
+      status.style.display="none";
+    }else{
+      status.textContent=quotaError
+        ?"Video đã tải trước đó sẽ tiếp tục xem được. Hiện chưa thể tải thêm video mới."
+        :"Chưa tải được video mới. Vui lòng kiểm tra kết nối mạng.";
+    }
   }finally{homeVideoLoading=false;}
 }
 
