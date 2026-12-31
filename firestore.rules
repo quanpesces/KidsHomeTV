@@ -80,7 +80,7 @@ service cloud.firestore {
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt']);
     allow delete: if request.auth != null && request.auth.uid == phoneUid;
    }
-  match /households/{householdId}/devices/{deviceId} {
+  match /devices/{deviceId} {
    allow get, list: if isHouseholdMember(householdId) || (request.auth != null && resource.data.tvUid == request.auth.uid);
    allow create: if isHouseholdMember(householdId)
     && request.resource.data.deviceId == deviceId
