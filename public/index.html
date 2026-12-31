@@ -657,7 +657,7 @@ function refreshPhonePairingUI(){
  if(remote)remote.classList.toggle('hidden',!paired);
  const status=document.getElementById('connectionStatus');
  if(status)status.textContent=paired?'Đã kết nối với Kids Home TV':'Chưa kết nối';
- if(paired)watchTVAuthorizationRequests();
+ if(paired){watchTVAuthorizationRequests();watchPhoneConnectionRequests();}
 }
 async function disconnectTVFromPhone(){
  const householdId=localStorage.getItem('khtv_household_id');if(!householdId)return;
@@ -753,9 +753,11 @@ async function startQRScan(){
       help.textContent='Đã nhận mã. Đang xác nhận quyền phụ huynh…';
       await approveTVAction(raw.slice(7));
      }else{
-      let payload;if(raw.startsWith('KHTV1P:')){const parts=raw.split(':');if(parts.length!==4)throw new Error('Mã ghép đôi không hợp lệ. Hãy tạo mã mới trên TV.');payload={app:'KidsHomeTV',version:1,code:parts[1],tvId:parts[2],pairToken:parts[3]};}else{try{payload=JSON.parse(raw);}catch(_){throw new Error('Không nhận diện được mã Kids Home TV. Hãy đưa trọn mã vào giữa khung quét.');}}
-      help.textContent='Đã quét mã. Đang xác thực và kết nối với TV…';
-      await completeTVPairing(payload);
+      let payload;if(raw.startsWith('KHTV1P:')){const parts=raw.split(':');if(parts.length!==4)throw new Error('Mã ghép đôi không hợp lệ. Hãy tạo mã mới trên TV.');payload={app:'KidsHomeTV',version:1,code:parts[1],tvId:parts[2],pairToken:parts[3]};}else{try{payload=JSON.parse(raw);}catch(_){payload={tvId:raw};}}
+      const tvCode=String(payload.tvId||payload.code||'').trim();
+      if(!/^tv_[A-Za-z0-9_-]{5,40}$/.test(tvCode))throw new Error('QR không chứa ID TV hợp lệ.');
+      help.textContent='Đã quét ID TV. Đang gửi yêu cầu kết nối…';
+      await completeTVPairingByCode(tvCode);
      }
     }
    }catch(e){
