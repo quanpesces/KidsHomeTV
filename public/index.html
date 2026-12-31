@@ -651,7 +651,7 @@ document.addEventListener('click',e=>{
 function refreshPhonePairingUI(){
  const paired=!!localStorage.getItem('khtv_household_id');
  const box=document.getElementById('tvCodeBox'),btn=document.getElementById('phoneDisconnectTV');
- if(box)box.style.display=paired?'none':'block';
+ if(box)box.style.display='block';
  if(btn)btn.style.display=paired?'block':'none';
  const remote=document.getElementById('remotePanel');
  if(remote)remote.classList.toggle('hidden',!paired);
