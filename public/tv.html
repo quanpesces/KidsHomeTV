@@ -341,7 +341,7 @@ async function disconnectTV(){
 function clearTVPairing(message){
  if(householdListener){householdListener();householdListener=null;}
  localStorage.removeItem("khtv_household_id");
- $("showPair").classList.remove("hidden");
+ const showPairButton=$("showPair");if(showPairButton)showPairButton.classList.remove("hidden");
  $("disconnectTV").style.display="none";
  $("pairingStatus").textContent=message||"Chưa ghép nối điện thoại. Hãy ghép nối một lần bằng mã 6 số.";
 }
@@ -500,7 +500,7 @@ $('saveDailyLimit').onclick=()=>{
  $("dailyLimitStatus").textContent="Để cấp lượt xem mới hoặc thay đổi thời lượng, hãy cập nhật và gửi thời gian từ ứng dụng Kids Home trên điện thoại. TV không thể tự mở khóa.";
 };
 $('settingsClose').onclick=()=>$('settingsPanel').classList.remove("show");$('dailyUnlockButton').onclick=()=>requestParentApproval("unlock");$('parentAuthClose').onclick=closeParentApproval;
-$('showPair').onclick=showPair;$('disconnectTV').onclick=disconnectTV;$('pairClose').onclick=closePair;$('showGoogleLogin').onclick=startGoogleLogin;$('googleLoginClose').onclick=closeGoogleLogin;$('googleLogout').onclick=logoutGoogleAccount;
+$('disconnectTV').onclick=disconnectTV;$('pairClose').onclick=closePair;$('showGoogleLogin').onclick=startGoogleLogin;$('googleLoginClose').onclick=closeGoogleLogin;$('googleLogout').onclick=logoutGoogleAccount;
 
 
 /* Điều khiển remote TV: mũi tên, OK/Enter, Back/Escape */
