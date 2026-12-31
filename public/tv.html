@@ -466,7 +466,7 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
       }
     }catch(e){console.warn("Không đọc được video đã lưu:",e);}
   }
-  // Ưu tiên bộ nhớ YouTube dùng chung của hộ gia đình trên Firestore.
+  // Đọc/tạo dữ liệu qua kho dùng chung; chỉ một thiết bị được phép gọi YouTube khi cache hết hạn.
   try{
     const ready=await (firebaseReady||Promise.resolve(false));
     const householdId=localStorage.getItem("khtv_household_id");
@@ -474,19 +474,18 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
       const shared=await window.KHTVSharedYouTube.getPage({db,householdId,apiKey,query:homeVideoQuery,order:"date",pageToken:homeVideoPageToken});
       const known=new Set(homeVideoItems.map(v=>v.id));
       const fresh=(shared.items||[]).filter(v=>v&&v.id&&v.thumb&&!known.has(v.id));
-      homeVideoItems.push(...fresh);
-      fresh.forEach(v=>homeVideoSeen.add(v.id));
+      homeVideoItems.push(...fresh);fresh.forEach(v=>homeVideoSeen.add(v.id));
       homeVideoPageToken=shared.nextPageToken||"";
-      renderCachedHomeVideos(fresh,box,status);
-      saveHomeVideoCache();
-      if(!homeVideoPageToken){homeVideoEnd=true;status.textContent="Đã hiển thị hết video phù hợp.";}
-      else status.textContent="";
-      if(homeVideoItems.length){status.style.display=homeVideoPageToken?"":"none";homeVideoLoading=false;return;}
+      renderCachedHomeVideos(fresh,box,status);saveHomeVideoCache();
+      if(!homeVideoPageToken&&!shared.waiting){homeVideoEnd=true;status.textContent="Đã hiển thị hết video phù hợp.";}
+      else status.textContent=shared.waiting?"Đang chờ thiết bị cập nhật kho video dùng chung...":"";
+      if(homeVideoItems.length||shared.waiting){status.style.display=shared.waiting||homeVideoPageToken?"":"none";homeVideoLoading=false;return;}
     }
   }catch(sharedError){
-    console.warn("Không dùng được bộ nhớ YouTube dùng chung; chuyển sang cơ chế tải dự phòng:",sharedError);
+    console.warn("Không dùng được kho YouTube dùng chung:",sharedError);
+    if(homeVideoItems.length){status.textContent="Đang hiển thị video đã lưu; kho dùng chung tạm thời không kết nối được.";homeVideoLoading=false;return;}
   }
-  if(!apiKey||apiKey==="PASTE_YOUR_API_KEY_HERE"){
+  if(localStorage.getItem("khtv_household_id")&&window.KHTVSharedYouTube){\n    homeVideoEnd=true;status.textContent=homeVideoItems.length?"Đang dùng video đã lưu.":"Chưa có video trong kho dùng chung. Hãy mở lại sau.";homeVideoLoading=false;return;\n  }\n  if(!apiKey||apiKey==="PASTE_YOUR_API_KEY_HERE"){
     if(!homeVideoItems.length)box.innerHTML='<p class="home-loading">Chưa có video đã lưu trên thiết bị.</p>';
     homeVideoEnd=true;homeVideoLoading=false;return;
   }
