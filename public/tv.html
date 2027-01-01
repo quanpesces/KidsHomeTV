@@ -482,6 +482,34 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
       }
     }catch(e){console.warn("Không đọc được video đã lưu:",e);}
   }
+  // Mỗi lần mở TV: đồng bộ cache cũ, sau đó chọn nhóm video khác từ kho chung.
+  if(reset){
+   try{
+    const ready=await (firebaseReady||Promise.resolve(false));
+    const householdId=localStorage.getItem("khtv_household_id");
+    if(ready&&db&&householdId&&window.KHTVSharedYouTube){
+     if(window.KHTVSharedYouTube.syncCacheToLibrary)await window.KHTVSharedYouTube.syncCacheToLibrary({db,householdId});
+     const library=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500});
+     if(library.length){
+      const previousKey="khtv_last_open_video_ids_"+householdId;
+      let previous=[];try{previous=JSON.parse(localStorage.getItem(previousKey)||"[]");}catch(_){}
+      const prev=new Set(Array.isArray(previous)?previous.map(String):[]);
+      let pool=library.filter(v=>v&&v.id&&!prev.has(String(v.id)));
+      if(pool.length<Math.min(100,library.length))pool=library.slice();
+      for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+      const selected=pool.slice(0,Math.min(100,pool.length));
+      localStorage.setItem(previousKey,JSON.stringify(selected.map(v=>String(v.id))));
+      homeVideoItems=selected;homeVideoSeen=new Set(selected.map(v=>v.id));
+      homeVideoEnd=true;homeVideoPageToken="";
+      box.innerHTML="";
+      const rotateStatus=document.createElement("div");rotateStatus.className="home-scroll-status";box.appendChild(rotateStatus);
+      renderCachedHomeVideos(selected,box,rotateStatus);
+      rotateStatus.textContent="Đã chọn "+selected.length+" video khác từ kho dùng chung.";
+      saveHomeVideoCache();homeVideoLoading=false;return;
+     }
+    }
+   }catch(rotationError){console.warn("Không thể chọn danh sách video mới khi mở TV:",rotationError);}
+  }
   // Hiển thị video đã có trong thư viện chung trước, kể cả khi YouTube API hết quota.
   try{
     const ready=await (firebaseReady||Promise.resolve(false));
