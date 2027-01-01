@@ -46,6 +46,23 @@
   }
   return {items,nextPageToken:d.nextPageToken||""};
  }
+ async function syncCacheToLibrary({db,householdId}){
+  if(!db||!householdId)return{documents:0,eligible:0,saved:0};
+  const cache=db.collection("households").doc(householdId).collection("youtube_search_cache");
+  const snap=await cache.get();
+  let eligible=0,saved=0;
+  for(const doc of snap.docs){
+   const data=doc.data()||{};
+   const items=Array.isArray(data.items)?data.items:[];
+   const valid=items.filter(v=>v&&v.id&&v.thumb&&Number(v.durationSeconds)>=120&&!short(v.title)&&!(Number(v.thumbWidth)>0&&Number(v.thumbHeight)>Number(v.thumbWidth)));
+   if(valid.length){
+    eligible+=valid.length;
+    await saveLibrary(db,householdId,valid,String(data.queryKey||"cache-import"));
+    saved+=valid.length;
+   }
+  }
+  return{documents:snap.size,eligible,saved};
+ }
  async function getPage({db,householdId,apiKey,query,order="date",pageToken=""}){
   const q=String(query||"").trim();if(!db||!householdId||!q)return{items:[],nextPageToken:"",fromCache:false};
   const key=JSON.stringify({v:2,q:q.toLocaleLowerCase(),order,regionCode:"KR",relevanceLanguage:"vi",pageToken:pageToken||""}),id=await hash(key);
@@ -93,5 +110,5 @@
   const waitingItems=Array.isArray(d.items)?d.items:[];try{await saveLibrary(db,householdId,waitingItems,q);}catch(e){};
   return{items:waitingItems,nextPageToken:d.nextPageToken||"",fromCache:true,waiting:true};
  }
- window.KHTVSharedYouTube={getPage,listLibrary,saveLibrary};
+ window.KHTVSharedYouTube={getPage,listLibrary,saveLibrary,syncCacheToLibrary};
 })();
