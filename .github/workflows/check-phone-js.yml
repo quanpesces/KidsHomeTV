@@ -25,7 +25,13 @@ jobs:
               const before = html.slice(0, m.index + m[0].indexOf(m[1]));
               const startLine = before.split('\n').length;
               const lines = m[1].split('\n');
-              console.error('inline script', n, 'ERROR:', e.message);\n              console.error(e.stack);\n              const pos = Number((e.stack || '').match(/<anonymous>:(\\d+):(\\d+)/)?.[1] || 0);\n              if (pos) console.error('near failing JS line:', lines.slice(Math.max(0,pos-4),pos+3).join('\\n'));
+              console.error('inline script', n, 'ERROR:', e.message);
+              console.error(e.stack);
+              const match = (e.stack || '').match(/<anonymous>:(\d+):(\d+)/);
+              if (match) {
+                const pos = Number(match[1]);
+                console.error('near failing JS line:', lines.slice(Math.max(0, pos - 4), pos + 3).join('\n'));
+              }
               console.error('script begins at HTML line', startLine);
               console.error(lines.slice(0, 15).join('\n'));
               failed = true;
