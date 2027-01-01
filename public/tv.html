@@ -429,7 +429,7 @@ async function searchYouTube(query){
     if(db&&householdId&&window.KHTVSharedYouTube&&window.KHTVSharedYouTube.saveLibrary){
       try{
         await window.KHTVSharedYouTube.saveLibrary(db,householdId,currentItems,q);
-        const saved=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500});
+        const saved=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500,ageProfile:contentAgeProfile});
         const savedIds=new Set(saved.map(v=>String(v.id||v.videoId||"")));
         const confirmed=currentItems.filter(v=>savedIds.has(String(v.id)));
         const skipped=currentItems.length-confirmed.length;
@@ -494,7 +494,7 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
     try{
       const saved=JSON.parse(localStorage.getItem(homeVideoCacheKey(homeVideoQuery))||"null");
       if(saved&&Array.isArray(saved.items)&&saved.items.length){
-        let cached=saved.items.filter(v=>v&&v.id&&v.thumb&&Number(v.durationSeconds)>=120&&!isShort(v));
+        let cached=saved.items.filter(v=>v&&v.id&&v.thumb&&v.aiModerated===true&&v.aiModerationAge===contentAgeProfile&&Number(v.durationSeconds)>=120&&!isShort(v));
         const householdId=localStorage.getItem("khtv_household_id")||"local";
         const rotationKey="khtv_last_open_video_ids_"+householdId;
         let previous=[];try{previous=JSON.parse(localStorage.getItem(rotationKey)||"[]");}catch(_){}
@@ -547,7 +547,7 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
     const ready=await (firebaseReady||Promise.resolve(false));
     const householdId=localStorage.getItem("khtv_household_id");
     if(ready&&db&&householdId&&window.KHTVSharedYouTube&&window.KHTVSharedYouTube.listLibrary){
-      const library=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:100});
+      const library=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:100,ageProfile:contentAgeProfile});
       const known=new Set(homeVideoItems.map(v=>v.id));
       const sharedSaved=library.filter(v=>v&&v.id&&v.thumb&&!known.has(v.id));
       homeVideoItems.push(...sharedSaved);
