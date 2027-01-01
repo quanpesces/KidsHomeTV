@@ -950,37 +950,62 @@ async function searchPhoneVideos(){
  const q=document.getElementById('phoneVideoQuery').value.trim(),status=document.getElementById('phoneVideoStatus'),box=document.getElementById('phoneVideoResults');
  const householdId=localStorage.getItem('khtv_household_id');
  if(!householdId){status.textContent='Hãy ghép nối điện thoại với TV trước.';return;}
- if(!window.KHTVSharedYouTube||!window.KHTVSharedYouTube.saveLibrary){status.textContent='Thiếu mô-đun lưu kho video. Hãy tải lại trang.';return;}
- const key=window.YOUTUBE_API_KEY||'';
- if(!key||key==='PASTE_YOUR_API_KEY_HERE'){status.textContent='Chưa cấu hình YouTube API Key.';return;}
+ if(!window.KHTVSharedYouTube||!window.KHTVSharedYouTube.listLibrary){status.textContent='Thiếu mô-đun kho video. Hãy tải lại trang.';return;}
  if(!q){status.textContent='Nhập tên video cần tìm.';return;}
- status.textContent='Đang tìm tối đa 50 video...';box.innerHTML='';
+ box.innerHTML='';
+ const ageProfile=localStorage.getItem('khtv_content_age_profile')||'4-6';
+ const renderResults=items=>{
+  box.innerHTML=items.map(v=>'<div style="display:flex;gap:10px;align-items:center;padding:9px;border:1px solid #e1e5ef;border-radius:12px"><img src="'+phoneEscape(v.thumb||'')+'" style="width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:8px"><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">'+phoneEscape(v.title||'Video')+'</b><small>'+phoneEscape(v.channel||'')+'</small><button type="button" class="primary" style="display:block;margin-top:7px;padding:8px 12px" data-video-id="'+phoneEscape(v.id||v.videoId||'')+'" data-video-title="'+phoneEscape(v.title||'Video')+'">Phát trên TV</button></div></div>').join('');
+  box.querySelectorAll('button[data-video-id]').forEach(b=>b.addEventListener('click',()=>sendPhoneVideoToTV(b.dataset.videoId,b.dataset.videoTitle)));
+ };
+ const searchArchive=async reason=>{
+  status.textContent=reason+' Đang tự động tìm trong kho video đã duyệt...';
+  const {db}=await ensurePhoneFirebase();
+  if(!db)throw new Error('Không kết nối được kho video lưu trữ.');
+  const saved=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500,ageProfile});
+  const terms=q.toLocaleLowerCase().split(/\\s+/).filter(Boolean);
+  const matches=saved.filter(v=>{
+   const hay=[v.title,v.channel,v.searchQuery,v.id,v.videoId].join(' ').toLocaleLowerCase();
+   return terms.every(t=>hay.includes(t));
+  });
+  if(matches.length){renderResults(matches);status.textContent='YouTube API đã hết hạn mức. Đã tự chuyển sang kho lưu trữ: tìm thấy '+matches.length+' video đã duyệt. Không tiêu tốn lượt API.';}
+  else{status.textContent='YouTube API đã hết hạn mức. Đã tìm trong kho lưu trữ nhưng không có video phù hợp với “'+q+'”.';}
+ };
+ status.textContent='Đang tìm video trên YouTube...';
  try{
+  const key=window.YOUTUBE_API_KEY||'';
+  if(!key||key==='PASTE_YOUR_API_KEY_HERE')throw new Error('YouTube API key chưa được cấu hình.');
   const u=new URL('https://www.googleapis.com/youtube/v3/search');
   u.search=new URLSearchParams({part:'snippet',type:'video',maxResults:'50',safeSearch:'strict',regionCode:'KR',relevanceLanguage:'vi',q,key}).toString();
   const sr=await fetch(u),sd=await sr.json();if(!sr.ok)throw new Error(sd.error?.message||'Không tìm được video');
-  const ids=(sd.items||[]).map(x=>x.id?.videoId).filter(Boolean);if(!ids.length){status.textContent='Không tìm thấy video.';return;}
+  const ids=(sd.items||[]).map(x=>x.id?.videoId).filter(Boolean);
+  if(!ids.length){status.textContent='YouTube không tìm thấy video phù hợp.';return;}
   const du=new URL('https://www.googleapis.com/youtube/v3/videos');du.search=new URLSearchParams({part:'snippet,contentDetails',id:ids.join(','),key}).toString();
   const dr=await fetch(du),dd=await dr.json();if(!dr.ok)throw new Error(dd.error?.message||'Không tải được thông tin video');
-  const durationSeconds=d=>{const m=String(d||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m ? (Number(m[1]||0)*3600 + Number(m[2]||0)*60 + Number(m[3]||0)) : 0;};
+  const durationSeconds=d=>{const m=String(d||'').match(/PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?/);return m?(Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0)):0;};
   const candidates=(dd.items||[]).map(v=>{const sn=v.snippet||{},thumbs=sn.thumbnails||{},thumb=thumbs.high||thumbs.medium||thumbs.default||{};return{id:v.id,title:sn.title||'Video YouTube',channel:sn.channelTitle||'',thumb:thumb.url||'',thumbWidth:Number(thumb.width)||0,thumbHeight:Number(thumb.height)||0,durationSeconds:durationSeconds(v.contentDetails?.duration),url:'https://www.youtube.com/watch?v='+v.id};}).filter(v=>v.thumb&&v.durationSeconds>=120&&!(v.thumbWidth>0&&v.thumbHeight>v.thumbWidth)&&!/(^|\\s)#shorts?(\\b|$)/i.test(v.title));
   if(!candidates.length){status.textContent='Không tìm thấy video đủ điều kiện.';return;}
   status.textContent='Đã tìm '+candidates.length+' video đủ điều kiện. AI đang kiểm duyệt theo độ tuổi...';
   if(!window.KHTVModeration)throw new Error('Thiếu mô-đun kiểm duyệt AI.');
-  const ageProfile=localStorage.getItem('khtv_content_age_profile')||'4-6';
   const approved=await window.KHTVModeration.moderate(candidates,ageProfile);
-  if(!approved.length){status.textContent='AI không duyệt video nào hoặc chưa xác minh được. Không có video chưa kiểm duyệt được hiển thị.';return;}
+  if(!approved.length){status.textContent='AI không duyệt video nào hoặc chưa xác minh được. Không hiển thị video chưa kiểm duyệt.';return;}
   const {db}=await ensurePhoneFirebase();
   if(!db)throw new Error('Không kết nối được Firestore để lưu kho video.');
   await window.KHTVSharedYouTube.saveLibrary(db,householdId,approved,q);
   const saved=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500,ageProfile});
   const savedIds=new Set(saved.map(v=>String(v.id||v.videoId||'')));
   const savedCount=approved.filter(v=>savedIds.has(String(v.id))).length;
-  if(!savedCount)throw new Error('AI đã duyệt video nhưng Firestore chưa xác nhận lưu được vào kho dùng chung. Kiểm tra quyền Firestore của điện thoại.');
-  status.textContent='Đã tìm '+(sd.items||[]).length+' video; '+candidates.length+' đủ điều kiện; AI duyệt '+approved.length+'; đã lưu '+savedCount+' video vào kho dùng chung. Chọn video để phát trên TV.';
-  box.innerHTML=approved.map(v=>'<div style="display:flex;gap:10px;align-items:center;padding:9px;border:1px solid #e1e5ef;border-radius:12px"><img src="'+phoneEscape(v.thumb)+'" style="width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:8px"><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">'+phoneEscape(v.title)+'</b><small>'+phoneEscape(v.channel)+'</small><button type="button" class="primary" style="display:block;margin-top:7px;padding:8px 12px" data-video-id="'+phoneEscape(v.id)+'" data-video-title="'+phoneEscape(v.title)+'">Phát trên TV</button></div></div>').join('');
-  box.querySelectorAll('button[data-video-id]').forEach(b=>b.addEventListener('click',()=>sendPhoneVideoToTV(b.dataset.videoId,b.dataset.videoTitle)));
- }catch(e){status.textContent='Lỗi tìm kiếm: '+(e.message||e);}
+  if(!savedCount)throw new Error('AI đã duyệt video nhưng Firestore chưa xác nhận lưu được vào kho dùng chung.');
+  status.textContent='Đã tìm '+(sd.items||[]).length+' video; '+candidates.length+' đủ điều kiện; AI duyệt '+approved.length+'; đã lưu '+savedCount+' video vào kho. Chọn video để phát trên TV.';
+  renderResults(approved);
+ }catch(e){
+  const message=String(e&&e.message||e);
+  const quota=/quotaExceeded|quota exceeded|dailyLimitExceeded|rateLimitExceeded|Search Queries per day|exceeded your quota|quota has been exceeded/i.test(message);
+  if(quota){
+   try{await searchArchive('YouTube API đã hết quota.');}
+   catch(archiveError){status.textContent='YouTube API đã hết quota và không đọc được kho lưu trữ: '+(archiveError.message||archiveError);}
+  }else status.textContent='Lỗi tìm kiếm: '+message;
+ }
 }
 async function sendPhoneVideoToTV(videoId,title){
  const status=document.getElementById('phoneVideoStatus'),householdId=localStorage.getItem('khtv_household_id');
