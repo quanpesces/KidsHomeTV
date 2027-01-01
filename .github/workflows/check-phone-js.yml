@@ -1,0 +1,35 @@
+name: Check phone JavaScript syntax
+on:
+  push:
+    branches: [main]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check inline scripts in phone page
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('public/index.html', 'utf8');
+          const re = /<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi;
+          let m, n = 0, failed = false;
+          while ((m = re.exec(html))) {
+            if (!m[1].trim()) continue;
+            n++;
+            try { new Function(m[1]); console.log('inline script', n, 'OK'); }
+            catch (e) {
+              const before = html.slice(0, m.index + m[0].indexOf(m[1]));
+              const startLine = before.split('\\n').length;
+              const lines = m[1].split('\\n');
+              console.error('inline script', n, 'ERROR:', e.message);
+              console.error('script begins at HTML line', startLine);
+              console.error(lines.slice(0, 15).join('\\n'));
+              failed = true;
+            }
+          }
+          if (failed) process.exit(1);
+          NODE
