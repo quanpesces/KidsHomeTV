@@ -139,6 +139,19 @@ service cloud.firestore {
     && request.resource.data.keys().hasOnly(['ownerUid','tvId','tvUid','createdAt','updatedAt']);
    allow delete: if false;
 
+   match /youtube_video_library/{videoId} {
+    allow get, list: if isHouseholdMember(householdId) ||
+     (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
+    allow create, update: if (isHouseholdMember(householdId) ||
+     (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid))
+     && request.resource.data.videoId == videoId
+     && request.resource.data.keys().hasOnly(['id','videoId','title','channel','channelId','thumb','durationSeconds','url','searchQuery','lastSeenAtMs','addedAtMs'])
+     && request.resource.data.title is string && request.resource.data.thumb is string
+     && request.resource.data.lastSeenAtMs is number && request.resource.data.addedAtMs is number;
+    allow delete: if isHouseholdMember(householdId) ||
+     (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
+   }
+
    match /youtube_search_cache/{cacheId} {
     allow get, list: if isHouseholdMember(householdId) ||
      (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid);
