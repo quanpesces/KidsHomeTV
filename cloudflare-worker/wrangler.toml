@@ -1,0 +1,4 @@
+name = "kids-home-tv-moderation"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
