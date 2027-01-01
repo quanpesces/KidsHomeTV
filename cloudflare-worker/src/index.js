@@ -93,7 +93,7 @@ Video:
 Tiêu đề: ${video.title}
 Kênh: ${video.channel}
 Không được phê duyệt chỉ vì video có vẻ là hoạt hình.`;
-  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
