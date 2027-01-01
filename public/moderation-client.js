@@ -5,9 +5,13 @@
     const approved=[];
     for(let offset=0;offset<videos.length;offset+=8){
       const chunk=videos.slice(offset,offset+8);
+      const auth = window.firebase && firebase.apps.length ? firebase.auth() : null;
+      const user = auth && auth.currentUser;
+      if(!user) throw new Error("Chưa đăng nhập Firebase. Hãy tải lại ứng dụng rồi thử lại.");
+      const idToken = await user.getIdToken();
       const response=await fetch(endpoint,{
         method:"POST",
-        headers:{"Content-Type":"application/json"},
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
         body:JSON.stringify({ageProfile:ageProfile||"4-6",videos:chunk.map(v=>({
           id:String(v.id||""),
           title:String(v.title||"").slice(0,300),
