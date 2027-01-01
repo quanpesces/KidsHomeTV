@@ -948,7 +948,7 @@ async function searchPhoneVideos(){
   const ids=(sd.items||[]).map(x=>x.id?.videoId).filter(Boolean);if(!ids.length){status.textContent='Không tìm thấy video.';return;}
   const du=new URL('https://www.googleapis.com/youtube/v3/videos');du.search=new URLSearchParams({part:'snippet,contentDetails',id:ids.join(','),key}).toString();
   const dr=await fetch(du),dd=await dr.json();if(!dr.ok)throw new Error(dd.error?.message||'Không tải được thông tin video');
-  const durationSeconds=d=>{const m=String(d||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m?((+(m[1]||0))*3600+(+(m[2]||0))*60+(+(m[3]||0)):0;};
+  const durationSeconds=d=>{const m=String(d||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m ? (Number(m[1]||0)*3600 + Number(m[2]||0)*60 + Number(m[3]||0)) : 0;};
   const candidates=(dd.items||[]).map(v=>{const sn=v.snippet||{},thumbs=sn.thumbnails||{},thumb=thumbs.high||thumbs.medium||thumbs.default||{};return{id:v.id,title:sn.title||'Video YouTube',channel:sn.channelTitle||'',thumb:thumb.url||'',thumbWidth:Number(thumb.width)||0,thumbHeight:Number(thumb.height)||0,durationSeconds:durationSeconds(v.contentDetails?.duration),url:'https://www.youtube.com/watch?v='+v.id};}).filter(v=>v.thumb&&v.durationSeconds>=120&&!(v.thumbWidth>0&&v.thumbHeight>v.thumbWidth)&&!/(^|\\s)#shorts?(\\b|$)/i.test(v.title));
   if(!candidates.length){status.textContent='Không tìm thấy video đủ điều kiện.';return;}
   status.textContent='AI đang kiểm duyệt video theo độ tuổi...';
