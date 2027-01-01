@@ -954,10 +954,10 @@ async function searchPhoneVideos(){
  const key=window.YOUTUBE_API_KEY||'';
  if(!key||key==='PASTE_YOUR_API_KEY_HERE'){status.textContent='Chưa cấu hình YouTube API Key.';return;}
  if(!q){status.textContent='Nhập tên video cần tìm.';return;}
- status.textContent='Đang tìm video...';box.innerHTML='';
+ status.textContent='Đang tìm tối đa 50 video...';box.innerHTML='';
  try{
   const u=new URL('https://www.googleapis.com/youtube/v3/search');
-  u.search=new URLSearchParams({part:'snippet',type:'video',maxResults:'25',safeSearch:'strict',regionCode:'KR',relevanceLanguage:'vi',q,key}).toString();
+  u.search=new URLSearchParams({part:'snippet',type:'video',maxResults:'50',safeSearch:'strict',regionCode:'KR',relevanceLanguage:'vi',q,key}).toString();
   const sr=await fetch(u),sd=await sr.json();if(!sr.ok)throw new Error(sd.error?.message||'Không tìm được video');
   const ids=(sd.items||[]).map(x=>x.id?.videoId).filter(Boolean);if(!ids.length){status.textContent='Không tìm thấy video.';return;}
   const du=new URL('https://www.googleapis.com/youtube/v3/videos');du.search=new URLSearchParams({part:'snippet,contentDetails',id:ids.join(','),key}).toString();
@@ -965,7 +965,7 @@ async function searchPhoneVideos(){
   const durationSeconds=d=>{const m=String(d||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);return m ? (Number(m[1]||0)*3600 + Number(m[2]||0)*60 + Number(m[3]||0)) : 0;};
   const candidates=(dd.items||[]).map(v=>{const sn=v.snippet||{},thumbs=sn.thumbnails||{},thumb=thumbs.high||thumbs.medium||thumbs.default||{};return{id:v.id,title:sn.title||'Video YouTube',channel:sn.channelTitle||'',thumb:thumb.url||'',thumbWidth:Number(thumb.width)||0,thumbHeight:Number(thumb.height)||0,durationSeconds:durationSeconds(v.contentDetails?.duration),url:'https://www.youtube.com/watch?v='+v.id};}).filter(v=>v.thumb&&v.durationSeconds>=120&&!(v.thumbWidth>0&&v.thumbHeight>v.thumbWidth)&&!/(^|\\s)#shorts?(\\b|$)/i.test(v.title));
   if(!candidates.length){status.textContent='Không tìm thấy video đủ điều kiện.';return;}
-  status.textContent='AI đang kiểm duyệt video theo độ tuổi...';
+  status.textContent='Đã tìm '+candidates.length+' video đủ điều kiện. AI đang kiểm duyệt theo độ tuổi...';
   if(!window.KHTVModeration)throw new Error('Thiếu mô-đun kiểm duyệt AI.');
   const ageProfile=localStorage.getItem('khtv_content_age_profile')||'4-6';
   const approved=await window.KHTVModeration.moderate(candidates,ageProfile);
@@ -977,7 +977,7 @@ async function searchPhoneVideos(){
   const savedIds=new Set(saved.map(v=>String(v.id||v.videoId||'')));
   const savedCount=approved.filter(v=>savedIds.has(String(v.id))).length;
   if(!savedCount)throw new Error('AI đã duyệt video nhưng Firestore chưa xác nhận lưu được vào kho dùng chung. Kiểm tra quyền Firestore của điện thoại.');
-  status.textContent='AI đã duyệt '+approved.length+'/'+candidates.length+' video; đã lưu '+savedCount+' video vào kho dùng chung. Chọn video để phát trên TV.';
+  status.textContent='Đã tìm '+(sd.items||[]).length+' video; '+candidates.length+' đủ điều kiện; AI duyệt '+approved.length+'; đã lưu '+savedCount+' video vào kho dùng chung. Chọn video để phát trên TV.';
   box.innerHTML=approved.map(v=>'<div style="display:flex;gap:10px;align-items:center;padding:9px;border:1px solid #e1e5ef;border-radius:12px"><img src="'+phoneEscape(v.thumb)+'" style="width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:8px"><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">'+phoneEscape(v.title)+'</b><small>'+phoneEscape(v.channel)+'</small><button type="button" class="primary" style="display:block;margin-top:7px;padding:8px 12px" data-video-id="'+phoneEscape(v.id)+'" data-video-title="'+phoneEscape(v.title)+'">Phát trên TV</button></div></div>').join('');
   box.querySelectorAll('button[data-video-id]').forEach(b=>b.addEventListener('click',()=>sendPhoneVideoToTV(b.dataset.videoId,b.dataset.videoTitle)));
  }catch(e){status.textContent='Lỗi tìm kiếm: '+(e.message||e);}
