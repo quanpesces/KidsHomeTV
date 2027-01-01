@@ -479,6 +479,7 @@ input:focus,input:active,select:focus,textarea:focus{
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js?v=20261231"></script>
 <script src="/youtube-config.js"></script>
+<script src="/youtube-cache.js?v=20270102"></script>
 <script src="/moderation-config.js?v=20270102"></script>
 <script src="/moderation-client.js?v=20270102"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -949,6 +950,7 @@ async function searchPhoneVideos(){
  const q=document.getElementById('phoneVideoQuery').value.trim(),status=document.getElementById('phoneVideoStatus'),box=document.getElementById('phoneVideoResults');
  const householdId=localStorage.getItem('khtv_household_id');
  if(!householdId){status.textContent='Hãy ghép nối điện thoại với TV trước.';return;}
+ if(!window.KHTVSharedYouTube||!window.KHTVSharedYouTube.saveLibrary){status.textContent='Thiếu mô-đun lưu kho video. Hãy tải lại trang.';return;}
  const key=window.YOUTUBE_API_KEY||'';
  if(!key||key==='PASTE_YOUR_API_KEY_HERE'){status.textContent='Chưa cấu hình YouTube API Key.';return;}
  if(!q){status.textContent='Nhập tên video cần tìm.';return;}
@@ -968,7 +970,14 @@ async function searchPhoneVideos(){
   const ageProfile=localStorage.getItem('khtv_content_age_profile')||'4-6';
   const approved=await window.KHTVModeration.moderate(candidates,ageProfile);
   if(!approved.length){status.textContent='AI không duyệt video nào hoặc chưa xác minh được. Không có video chưa kiểm duyệt được hiển thị.';return;}
-  status.textContent='AI đã duyệt '+approved.length+'/'+candidates.length+' video. Chọn video để phát trên TV.';
+  const {db}=await ensurePhoneFirebase();
+  if(!db)throw new Error('Không kết nối được Firestore để lưu kho video.');
+  await window.KHTVSharedYouTube.saveLibrary(db,householdId,approved,q);
+  const saved=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500,ageProfile});
+  const savedIds=new Set(saved.map(v=>String(v.id||v.videoId||'')));
+  const savedCount=approved.filter(v=>savedIds.has(String(v.id))).length;
+  if(!savedCount)throw new Error('AI đã duyệt video nhưng Firestore chưa xác nhận lưu được vào kho dùng chung. Kiểm tra quyền Firestore của điện thoại.');
+  status.textContent='AI đã duyệt '+approved.length+'/'+candidates.length+' video; đã lưu '+savedCount+' video vào kho dùng chung. Chọn video để phát trên TV.';
   box.innerHTML=approved.map(v=>'<div style="display:flex;gap:10px;align-items:center;padding:9px;border:1px solid #e1e5ef;border-radius:12px"><img src="'+phoneEscape(v.thumb)+'" style="width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:8px"><div style="min-width:0;flex:1"><b style="display:block;font-size:13px">'+phoneEscape(v.title)+'</b><small>'+phoneEscape(v.channel)+'</small><button type="button" class="primary" style="display:block;margin-top:7px;padding:8px 12px" data-video-id="'+phoneEscape(v.id)+'" data-video-title="'+phoneEscape(v.title)+'">Phát trên TV</button></div></div>').join('');
   box.querySelectorAll('button[data-video-id]').forEach(b=>b.addEventListener('click',()=>sendPhoneVideoToTV(b.dataset.videoId,b.dataset.videoTitle)));
  }catch(e){status.textContent='Lỗi tìm kiếm: '+(e.message||e);}
