@@ -968,6 +968,12 @@ $("reloadPage").onclick=async()=>{
     statusText="Chưa lấy thêm được video từ YouTube (có thể đã hết hạn mức). ";
    }
   }else statusText="Chưa cấu hình YouTube API nên chỉ dùng video đã lưu. ";
+  if(window.KHTVSharedYouTube.syncCacheToLibrary){
+   try{
+    const imported=await window.KHTVSharedYouTube.syncCacheToLibrary({db,householdId});
+    if(imported.saved)statusText+="Đã đồng bộ "+imported.saved+" mục video từ cache. ";
+   }catch(syncError){console.warn("Không thể đồng bộ cache vào kho video:",syncError);}
+  }
   const library=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500});
   const unique=[],seen=new Set();
   for(const item of library){
