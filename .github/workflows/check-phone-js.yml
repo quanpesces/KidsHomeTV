@@ -16,13 +16,20 @@ jobs:
           const fs = require('fs');
           const { spawnSync } = require('child_process');
           const html = fs.readFileSync('public/index.html', 'utf8');
-          const re = /<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi;
-          let m, n = 0, failed = false;
-          while ((m = re.exec(html))) {
-            if (!m[1].trim()) continue;
+          let cursor = 0, n = 0, failed = false;
+          while (true) {
+            const open = html.indexOf('<script', cursor);
+            if (open < 0) break;
+            const tagEnd = html.indexOf('>', open);
+            const close = html.indexOf('</script>', tagEnd + 1);
+            if (tagEnd < 0 || close < 0) throw new Error('Malformed script tag in public/index.html');
+            const attrs = html.slice(open, tagEnd);
+            const source = html.slice(tagEnd + 1, close);
+            cursor = close + 9;
+            if (/\\bsrc\\s*=/.test(attrs) || !source.trim()) continue;
             n++;
             const file = '/tmp/khtv-inline-' + n + '.js';
-            fs.writeFileSync(file, m[1]);
+            fs.writeFileSync(file, source);
             const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
             if (result.status === 0) console.log('inline script', n, 'OK');
             else {
@@ -32,4 +39,5 @@ jobs:
             }
           }
           if (failed) process.exit(1);
-          NODE
+          if (!n) throw new Error('No inline scripts found in public/index.html');
+          NODEE
