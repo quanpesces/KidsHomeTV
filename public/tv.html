@@ -421,7 +421,21 @@ async function searchYouTube(query){
     renderResults();
     const householdId=localStorage.getItem("khtv_household_id");
     if(db&&householdId&&window.KHTVSharedYouTube&&window.KHTVSharedYouTube.saveLibrary){
-      window.KHTVSharedYouTube.saveLibrary(db,householdId,currentItems,q).catch(e=>console.warn("Không lưu được video tìm kiếm vào kho chung:",e));
+      try{
+        await window.KHTVSharedYouTube.saveLibrary(db,householdId,currentItems,q);
+        const saved=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500});
+        const savedIds=new Set(saved.map(v=>String(v.id||v.videoId||"")));
+        const confirmed=currentItems.filter(v=>savedIds.has(String(v.id)));
+        const skipped=currentItems.length-confirmed.length;
+        $('results').insertAdjacentHTML("beforeend",'<p class="save-status">'+(confirmed.length
+          ?("Đã lưu "+confirmed.length+" video vào kho dùng chung."+(skipped?" "+skipped+" video không đủ điều kiện lưu.":""))
+          :"Chưa xác nhận được video đã lưu. Kiểm tra quyền ghi Firestore.")+'</p>');
+      }catch(saveError){
+        console.error("Không lưu được video tìm kiếm vào kho chung:",saveError);
+        $('results').insertAdjacentHTML("beforeend",'<p class="save-status">Lưu kho thất bại: '+safeText(saveError.message||saveError)+'.</p>');
+      }
+    }else{
+      $('results').insertAdjacentHTML("beforeend",'<p class="save-status">Không thể lưu: TV chưa kết nối Firebase hoặc chưa ghép nối hộ gia đình.</p>');
     }
   }catch(err){
     console.error(err);
