@@ -74,7 +74,11 @@
     if(quota){
      console.warn("YouTube API hết hạn mức tìm kiếm; chuyển sang kho video dùng chung.");
      const stale=Array.isArray(existing?.items)?existing.items.filter(v=>v&&v.id&&v.thumb):[];
-     if(stale.length)return{items:stale,nextPageToken:existing?.nextPageToken||"",fromCache:true,quotaExceeded:true};
+     // Khi YouTube hết quota, vẫn đưa kết quả cache cũ đủ điều kiện vào kho chung.
+     if(stale.length){
+      try{await saveLibrary(db,householdId,stale,q);}catch(saveError){console.warn("Không lưu được video cache vào kho dùng chung:",saveError);}
+      return{items:stale,nextPageToken:existing?.nextPageToken||"",fromCache:true,quotaExceeded:true};
+     }
      try{
       const saved=await listLibrary({db,householdId,limit:100});
       if(saved.length)return{items:saved,nextPageToken:"",fromCache:true,quotaExceeded:true};
