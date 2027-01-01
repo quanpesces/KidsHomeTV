@@ -41,7 +41,7 @@
   const ids=(d.items||[]).map(x=>x.id?.videoId).filter(Boolean);let items=[];
   if(ids.length){const v=new URL("https://www.googleapis.com/youtube/v3/videos");v.search=new URLSearchParams({part:"snippet,contentDetails",id:ids.join(","),key:apiKey});
    const vr=await fetch(v,{cache:"no-store"}),vd=await vr.json();if(!vr.ok)throw new Error(vd.error?.message||"YouTube videos.list failed");
-   items=(vd.items||[]).map(x=>{const s=x.snippet||{},t=s.thumbnails||{};return{id:x.id,title:s.title||"Video YouTube",channel:s.channelTitle||"",channelId:s.channelId||"",thumb:(t.high||t.medium||t.default||{}).url||"",durationSeconds:seconds(x.contentDetails?.duration),url:"https://www.youtube.com/watch?v="+x.id};}).filter(x=>x.thumb&&!short(x.title));
+   items=(vd.items||[]).map(x=>{const s=x.snippet||{},t=s.thumbnails||{},thumb=t.high||t.medium||t.default||{};return{id:x.id,title:s.title||"Video YouTube",channel:s.channelTitle||"",channelId:s.channelId||"",thumb:thumb.url||"",thumbWidth:Number(thumb.width)||0,thumbHeight:Number(thumb.height)||0,durationSeconds:seconds(x.contentDetails?.duration),url:"https://www.youtube.com/watch?v="+x.id};}).filter(x=>x.thumb&&!short(x.title)&&!(x.thumbWidth>0&&x.thumbHeight>x.thumbWidth));
   }
   return {items,nextPageToken:d.nextPageToken||""};
  }
