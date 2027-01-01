@@ -386,8 +386,9 @@ function isShort(item){
   const url=String(item.url||"");
   const title=String(item.title||"");
   const w=Number(item.thumbWidth||item.thumbnailWidth||0),h=Number(item.thumbHeight||item.thumbnailHeight||0);
-  // Loại Shorts nhận diện được qua URL/hashtag hoặc thumbnail dọc.
-  return /youtube\.com\/shorts\//i.test(url) || /(^|\s)#shorts?(\b|$)/i.test(title) || (w>0&&h>0&&h>w);
+  const duration=Number(item.durationSeconds||0);
+  // Loại mọi video ngắn dưới 2 phút và video dọc nhận diện được.
+  return duration>0&&duration<120 || /youtube\.com\/shorts\//i.test(url) || /(^|\s)#shorts?(\b|$)/i.test(title) || (w>0&&h>0&&h>w);
 }
 async function searchYouTube(query){
   const q=String(query||"").trim();
@@ -416,7 +417,7 @@ async function searchYouTube(query){
       const seconds=durationSeconds(v.contentDetails?.duration);
       const thumbs=v.snippet?.thumbnails||{};
       const thumb=thumbs.high||thumbs.medium||thumbs.default||{};return {id:v.id,title:v.snippet?.title||"Video YouTube",channel:v.snippet?.channelTitle||"",thumb:thumb.url||"",thumbWidth:Number(thumb.width)||0,thumbHeight:Number(thumb.height)||0,durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
-    }).filter(v=>v.thumb && !isShort(v));
+    }).filter(v=>v.thumb && v.durationSeconds>=120 && !isShort(v));
     renderResults();
     const householdId=localStorage.getItem("khtv_household_id");
     if(db&&householdId&&window.KHTVSharedYouTube&&window.KHTVSharedYouTube.saveLibrary){
