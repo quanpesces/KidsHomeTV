@@ -149,6 +149,60 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 
 .home-recommendations .videos{overflow-y:auto;overscroll-behavior:contain}
 .home-scroll-status{grid-column:1/-1;text-align:center;padding:18px;color:#aebdd0;font-size:clamp(13px,1vw,17px)}
+
+/* Video cards: compact text beneath thumbnails, without YouTube branding or badges */
+.home-recommendations .home-channel-row{
+  display:block;
+  margin:0;
+  padding:0;
+  min-width:0;
+}
+.home-recommendations .home-channel-avatar-link{
+  display:none!important;
+}
+.home-recommendations .home-video-open{
+  gap:4px;
+}
+.home-recommendations .vtitle{
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  margin:0;
+  padding:0;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  font-size:clamp(13px,1.02vw,16px);
+  line-height:1.3;
+  font-weight:700;
+  color:#f7f9ff;
+}
+.home-recommendations .vchannel,
+.home-recommendations .home-channel-link{
+  display:block;
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#aebbd0;
+  font-size:clamp(11px,.82vw,13px);
+  line-height:1.25;
+  font-weight:400;
+  text-align:left;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.home-recommendations .home-channel-link:focus{
+  outline:1px solid #9bd4ff;
+  outline-offset:2px;
+}
 </style>
 </head>
 <body>
