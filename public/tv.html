@@ -407,6 +407,10 @@ async function searchYouTube(query){
       return {id:v.id,title:v.snippet?.title||"Video YouTube",channel:v.snippet?.channelTitle||"",thumb:(thumbs.high||thumbs.medium||thumbs.default||{}).url||"",durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
     }).filter(v=>v.thumb && !isShort(v));
     renderResults();
+    const householdId=localStorage.getItem("khtv_household_id");
+    if(db&&householdId&&window.KHTVSharedYouTube&&window.KHTVSharedYouTube.saveLibrary){
+      window.KHTVSharedYouTube.saveLibrary(db,householdId,currentItems,q).catch(e=>console.warn("Không lưu được video tìm kiếm vào kho chung:",e));
+    }
   }catch(err){
     console.error(err);
     $('results').innerHTML="<p>Không tìm được video. Kiểm tra API Key, giới hạn website, YouTube Data API v3 hoặc hạn mức API. Chi tiết: "+safeText(err.message)+"</p>";
@@ -466,6 +470,20 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
       }
     }catch(e){console.warn("Không đọc được video đã lưu:",e);}
   }
+  // Hiển thị video đã có trong thư viện chung trước, kể cả khi YouTube API hết quota.
+  try{
+    const ready=await (firebaseReady||Promise.resolve(false));
+    const householdId=localStorage.getItem("khtv_household_id");
+    if(ready&&db&&householdId&&window.KHTVSharedYouTube&&window.KHTVSharedYouTube.listLibrary){
+      const library=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:100});
+      const known=new Set(homeVideoItems.map(v=>v.id));
+      const sharedSaved=library.filter(v=>v&&v.id&&v.thumb&&!known.has(v.id));
+      homeVideoItems.push(...sharedSaved);
+      sharedSaved.forEach(v=>homeVideoSeen.add(v.id));
+      renderCachedHomeVideos(sharedSaved,box,status);
+      if(sharedSaved.length)status.style.display="none";
+    }
+  }catch(libraryError){console.warn("Không đọc được thư viện video dùng chung:",libraryError);}
   // Đọc/tạo dữ liệu qua kho dùng chung; chỉ một thiết bị được phép gọi YouTube khi cache hết hạn.
   try{
     const ready=await (firebaseReady||Promise.resolve(false));
