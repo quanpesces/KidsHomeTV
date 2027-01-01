@@ -28,6 +28,41 @@ function json(data, status, origin) {
   });
 }
 
+
+async function verifyFirebaseToken(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  const match = header.match(/^Bearer ([A-Za-z0-9._-]+)$/);
+  if (!match) return null;
+  const apiKey = env.FIREBASE_WEB_API_KEY;
+  if (!apiKey) throw new Error("Worker thiếu FIREBASE_WEB_API_KEY.");
+  const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(apiKey), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken: match[1] }),
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  const user = data.users && data.users[0];
+  if (!user || !user.localId || user.disabled) return null;
+  return user.localId;
+}
+
+async function rateLimited(uid) {
+  // Best-effort per-Cloudflare-location limit; not a globally shared quota.
+  const key = new Request("https://khtv-rate-limit.invalid/" + encodeURIComponent(uid));
+  const cache = caches.default;
+  const prior = await cache.match(key);
+  const now = Date.now();
+  let state = prior ? await prior.json() : { start: now, count: 0 };
+  if (now - state.start >= 60000) state = { start: now, count: 0 };
+  state.count += 1;
+  await cache.put(key, new Response(JSON.stringify(state), {
+    headers: { "Content-Type": "application/json", "Cache-Control": "max-age=60" }
+  }));
+  return state.count > 10;
+}
+
 function validVideo(v) {
   return v && /^[A-Za-z0-9_-]{11}$/.test(String(v.id || "")) &&
     typeof v.title === "string" && v.title.length <= 300 &&
@@ -88,9 +123,15 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
+    if (!ALLOWED_ORIGINS.has(origin) && !/^https:\/\/.*\.web\.app$/.test(origin)) return json({ error: "Origin not allowed." }, 403, origin);
     if (!env.GEMINI_API_KEY) return json({ error: "Chưa cấu hình GEMINI_API_KEY trên Cloudflare." }, 503, origin);
     try {
-      const body = await request.json();
+      const uid = await verifyFirebaseToken(request, env);
+      if (!uid) return json({ error: "Firebase authentication required." }, 401, origin);
+      if (await rateLimited(uid)) return json({ error: "Đã vượt giới hạn tạm thời. Hãy thử lại sau một phút." }, 429, origin);
+      const rawBody = await request.text();
+      if (rawBody.length > 30000) return json({ error: "Request quá lớn." }, 413, origin);
+      const body = JSON.parse(rawBody);
       const age = String(body.ageProfile || "7-9");
       if (!AGE_LABELS[age]) return json({ error: "Nhóm tuổi không hợp lệ." }, 400, origin);
       if (!Array.isArray(body.videos) || body.videos.length < 1 || body.videos.length > 8) {
