@@ -422,7 +422,7 @@ input:focus,input:active,select:focus,textarea:focus{
 <div id="tvCodeBox" style="display:block;margin-top:16px;padding:16px;background:#f1f4ff;border:1px solid #d8e0ff;border-radius:16px">
 <strong style="display:block;color:#203b8b;margin-bottom:6px">📺 Ghép nối bằng ID TV</strong>
 <p class="sub" id="tvCodeHelp" style="margin:0 0 10px">Nhập ID thiết bị đầy đủ đang hiển thị cạnh logo Kids Home TV.</p>
-<div class="connect-row"><input id="tvPairCode" type="text" inputmode="text" autocomplete="off" maxlength="64" placeholder="Ví dụ: tv_abc123xyz"/><button class="primary" id="tvCodeSubmit" type="button" onclick="if(typeof window.khtvSubmitPairing===\'function\'){window.khtvSubmitPairing()}else{document.getElementById(\'tvCodeStatus\').textContent=\'Lỗi: mã ghép nối chưa được tải. Hãy tải lại trang hoặc báo lỗi JavaScript.\';}">Ghép nối</button></div>
+<div class="connect-row"><input id="tvPairCode" type="text" inputmode="text" autocomplete="off" maxlength="64" placeholder="Ví dụ: tv_abc123xyz"/><button class="primary" id="tvCodeSubmit" type="button" onclick="if(window.khtvSubmitPairing){window.khtvSubmitPairing()}else{document.getElementById('tvCodeStatus').textContent='Lỗi: mã ghép nối chưa được tải. Hãy tải lại trang.';}">Ghép nối</button></div>
 <div class="status" id="tvCodeStatus" aria-live="polite">Chưa nhập mã.</div>
 </div>
 <button id="phoneDisconnectTV" type="button" style="display:none;width:100%;margin-top:12px;border:1px solid #d84b5b;border-radius:12px;padding:12px;background:#fff0f1;color:#a51f32;font-weight:800">Ngắt kết nối TV</button>
