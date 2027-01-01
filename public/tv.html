@@ -928,11 +928,53 @@ firebaseReady=initFirebase().then(ready=>{
   }
   return ready;
 });
-/* Tải lại bằng nút riêng; không dùng thao tác kéo-thả để refresh. */
-$("reloadPage").onclick=()=>{
- const button=$("reloadPage");
- if(button){button.disabled=true;button.textContent="↻ Đang tải…";}
- location.reload();
+/* Tải lại danh sách bằng cách xáo trộn kho video chung, không tải lại trang và không gọi YouTube API. */
+$("reloadPage").onclick=async()=>{
+ const button=$("reloadPage"),box=$("videos");
+ if(!button||!box||homeVideoLoading)return;
+ button.disabled=true;button.textContent="↻ Đang tải…";
+ try{
+  const ready=await (firebaseReady||Promise.resolve(false));
+  const householdId=localStorage.getItem("khtv_household_id");
+  if(!ready||!db||!householdId||!window.KHTVSharedYouTube){
+   if(button){button.disabled=false;button.textContent="↻ Tải lại";}
+   alert("Chưa kết nối được kho video dùng chung. Hãy thử lại sau.");
+   return;
+  }
+  const library=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500});
+  const unique=[],seen=new Set();
+  for(const item of library){
+   if(item&&item.id&&item.thumb&&!seen.has(item.id)){seen.add(item.id);unique.push(item);}
+  }
+  if(unique.length<2){
+   alert("Kho video hiện chưa có đủ video khác để đổi danh sách. Hãy tìm thêm video để bổ sung vào kho.");
+   return;
+  }
+  // Fisher–Yates shuffle; ưu tiên tránh lặp lại video đang hiển thị.
+  const currentlyShown=new Set(homeVideoItems.map(v=>v.id));
+  const unseen=unique.filter(v=>!currentlyShown.has(v.id));
+  const pool=unseen.length>=Math.min(24,unique.length)?unseen:unique;
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const selected=pool.slice(0,Math.min(100,pool.length));
+  homeVideoItems=selected;
+  homeVideoSeen=new Set(selected.map(v=>v.id));
+  homeVideoPageToken="";
+  homeVideoEnd=true;
+  homeVideoQuery="video thiếu nhi hoạt hình vui nhộn";
+  box.innerHTML="";
+  const status=document.createElement("div");
+  status.className="home-scroll-status";
+  status.textContent="Đã đổi sang "+selected.length+" video khác từ kho dùng chung.";
+  box.appendChild(status);
+  renderCachedHomeVideos(selected,box,status);
+  status.textContent="Đã đổi sang "+selected.length+" video khác từ kho dùng chung.";
+  saveHomeVideoCache();
+ }catch(e){
+  console.error("Không thể đổi danh sách video:",e);
+  alert("Chưa tải được danh sách video mới. Video cũ vẫn được giữ trong kho.");
+ }finally{
+  if(button){button.disabled=false;button.textContent="↻ Tải lại";}
+ }
 };
 
 
