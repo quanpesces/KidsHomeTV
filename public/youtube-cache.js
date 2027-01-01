@@ -34,6 +34,14 @@
   if(category)q=q.where("searchQuery","==",String(category));
   const snap=await q.get();return snap.docs.map(d=>d.data()).filter(x=>x&&x.aiModerated===true&&x.aiModerationAge&&(!ageProfile||x.aiModerationAge===ageProfile)&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
  }
+ async function getLibraryPage({db,householdId,limit=100,ageProfile="",after=null}){
+  if(!db||!householdId)return{items:[],nextCursor:null};
+  let q=db.collection("households").doc(householdId).collection("youtube_video_library").orderBy("lastSeenAtMs","desc").limit(Math.max(1,Math.min(200,Number(limit)||100)));
+  if(after)q=q.startAfter(after);
+  const snap=await q.get();
+  const items=snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x&&x.aiModerated===true&&x.aiModerationAge&&(!ageProfile||x.aiModerationAge===ageProfile)&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
+  return{items,nextCursor:snap.docs.length===Math.max(1,Math.min(200,Number(limit)||100))?snap.docs[snap.docs.length-1]:null};
+ }
  async function fetchPage(apiKey,q,order,token){
   const p={part:"snippet",type:"video",maxResults:"25",safeSearch:"strict",regionCode:"KR",relevanceLanguage:"vi",order,q,key:apiKey};
   if(token)p.pageToken=token;
@@ -98,5 +106,5 @@
   const waitingItems=Array.isArray(d.items)?d.items:[];try{await saveLibrary(db,householdId,waitingItems,q);}catch(e){};
   return{items:waitingItems,nextPageToken:d.nextPageToken||"",fromCache:true,waiting:true};
  }
- window.KHTVSharedYouTube={getPage,listLibrary,saveLibrary,syncCacheToLibrary};
+ window.KHTVSharedYouTube={getPage,listLibrary,getLibraryPage,saveLibrary,syncCacheToLibrary};
 })();
