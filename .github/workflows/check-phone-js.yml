@@ -14,26 +14,20 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
+          const { spawnSync } = require('child_process');
           const html = fs.readFileSync('public/index.html', 'utf8');
-          const re = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi;
+          const re = /<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi;
           let m, n = 0, failed = false;
           while ((m = re.exec(html))) {
             if (!m[1].trim()) continue;
             n++;
-            try { new Function(m[1]); console.log('inline script', n, 'OK'); }
-            catch (e) {
-              const before = html.slice(0, m.index + m[0].indexOf(m[1]));
-              const startLine = before.split('\n').length;
-              const lines = m[1].split('\n');
-              console.error('inline script', n, 'ERROR:', e.message);
-              console.error(e.stack);
-              const match = (e.stack || '').match(/<anonymous>:(\d+):(\d+)/);
-              if (match) {
-                const pos = Number(match[1]);
-                console.error('near failing JS line:', lines.slice(Math.max(0, pos - 4), pos + 3).join('\n'));
-              }
-              console.error('script begins at HTML line', startLine);
-              console.error(lines.slice(0, 15).join('\n'));
+            const file = '/tmp/khtv-inline-' + n + '.js';
+            fs.writeFileSync(file, m[1]);
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status === 0) console.log('inline script', n, 'OK');
+            else {
+              console.error('inline script', n, 'ERROR');
+              console.error(result.stderr);
               failed = true;
             }
           }
