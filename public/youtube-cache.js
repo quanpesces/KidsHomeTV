@@ -66,7 +66,22 @@
     await ref.set({queryKey:key,items:result.items,nextPageToken:result.nextPageToken,createdAtMs:Date.now(),expiresAtMs:Date.now()+TTL,leaseUntilMs:0,ownerToken:""},{merge:true});
     try{await saveLibrary(db,householdId,result.items,q);}catch(e){console.warn("Không lưu được kho video dùng chung:",e);}
     return{...result,fromCache:false};
-   }catch(e){try{await ref.set({leaseUntilMs:0,ownerToken:""},{merge:true});}catch(_){}throw e;}
+   }catch(e){
+    try{await ref.set({leaseUntilMs:0,ownerToken:""},{merge:true});}catch(_){}
+    const message=String(e&&e.message||e);
+    const quota=/quotaExceeded|Quota exceeded|dailyLimitExceeded|rateLimitExceeded|Search Queries per day/i.test(message);
+    if(quota){
+     console.warn("YouTube API hết hạn mức tìm kiếm; chuyển sang kho video dùng chung.");
+     const stale=Array.isArray(existing?.items)?existing.items.filter(v=>v&&v.id&&v.thumb):[];
+     if(stale.length)return{items:stale,nextPageToken:existing?.nextPageToken||"",fromCache:true,quotaExceeded:true};
+     try{
+      const saved=await listLibrary({db,householdId,limit:100});
+      if(saved.length)return{items:saved,nextPageToken:"",fromCache:true,quotaExceeded:true};
+     }catch(libraryError){console.warn("Không đọc được kho dự phòng:",libraryError);}
+     return{items:[],nextPageToken:"",fromCache:true,quotaExceeded:true};
+    }
+    throw e;
+   }
   }
   for(let i=0;i<12;i++){await wait(1500);const snap=await ref.get({source:"server"});if(snap.exists){const d=snap.data()||{};if(Number(d.expiresAtMs)>Date.now()&&Array.isArray(d.items))return{items:d.items,nextPageToken:d.nextPageToken||"",fromCache:true};}}
   const snap=await ref.get({source:"server"}),d=snap.exists?snap.data()||{}:{};
