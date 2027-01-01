@@ -750,7 +750,19 @@ async function disconnectTVFromPhone(){
   localStorage.removeItem('khtv_household_id');localStorage.removeItem('khtv_auth_until');
   if(tvAuthorizationUnsubscribe){tvAuthorizationUnsubscribe();tvAuthorizationUnsubscribe=null;}
   refreshPhonePairingUI();
-  document.getElementById('tvCodeStatus').textContent='Đã ngắt kết nối điện thoại này.';
+  // Sau khi ngắt kết nối, luôn hiện lại ô nhập ID để có thể ghép với TV khác hoặc ghép lại.
+  const codeBox=document.getElementById('tvCodeBox');
+  const codeRow=codeBox?.querySelector('.connect-row');
+  const codeInput=document.getElementById('tvPairCode');
+  const codeButton=document.getElementById('tvCodeSubmit');
+  if(codeBox) codeBox.style.display='block';
+  if(codeRow) codeRow.style.display='flex';
+  if(codeInput){codeInput.value='';codeInput.inputMode='text';codeInput.maxLength=64;codeInput.placeholder='Ví dụ: tv_abc123xyz';}
+  if(codeButton) codeButton.textContent='Ghép nối';
+  const codeHelp=document.getElementById('tvCodeHelp');
+  if(codeHelp) codeHelp.textContent='Nhập ID thiết bị đầy đủ đang hiển thị cạnh logo Kids Home TV.';
+  const codeStatus=document.getElementById('tvCodeStatus');
+  if(codeStatus) codeStatus.textContent='Đã ngắt kết nối. Nhập ID TV để ghép nối lại.';
   toast('Đã ngắt kết nối điện thoại này khỏi TV.');
  }catch(e){toast('Không ngắt được kết nối: '+(e.message||e));}
 }
