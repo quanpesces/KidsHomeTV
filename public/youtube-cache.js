@@ -8,7 +8,7 @@
  const LIBRARY_LIMIT=10000;
  async function saveLibrary(db,householdId,items,query){
   if(!Array.isArray(items)||!items.length)return;
-  items=items.filter(x=>x&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
+  items=items.filter(x=>x&&x.aiModerated===true&&x.aiModerationAge&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
   const col=db.collection("households").doc(householdId).collection("youtube_video_library");
   const now=Date.now();
   for(let i=0;i<items.length;i+=400){
@@ -32,7 +32,7 @@
   if(!db||!householdId)return [];
   let q=db.collection("households").doc(householdId).collection("youtube_video_library").orderBy("lastSeenAtMs","desc").limit(Math.max(1,Math.min(500,Number(limit)||100)));
   if(category)q=q.where("searchQuery","==",String(category));
-  const snap=await q.get();return snap.docs.map(d=>d.data()).filter(x=>x&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
+  const snap=await q.get();return snap.docs.map(d=>d.data()).filter(x=>x&&x.aiModerated===true&&x.aiModerationAge&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
  }
  async function fetchPage(apiKey,q,order,token){
   const p={part:"snippet",type:"video",maxResults:"25",safeSearch:"strict",regionCode:"KR",relevanceLanguage:"vi",order,q,key:apiKey};
@@ -47,21 +47,9 @@
   return {items,nextPageToken:d.nextPageToken||""};
  }
  async function syncCacheToLibrary({db,householdId}){
-  if(!db||!householdId)return{documents:0,eligible:0,saved:0};
-  const cache=db.collection("households").doc(householdId).collection("youtube_search_cache");
-  const snap=await cache.get();
-  let eligible=0,saved=0;
-  for(const doc of snap.docs){
-   const data=doc.data()||{};
-   const items=Array.isArray(data.items)?data.items:[];
-   const valid=items.filter(v=>v&&v.id&&v.thumb&&Number(v.durationSeconds)>=120&&!short(v.title)&&!(Number(v.thumbWidth)>0&&Number(v.thumbHeight)>Number(v.thumbWidth)));
-   if(valid.length){
-    eligible+=valid.length;
-    await saveLibrary(db,householdId,valid,String(data.queryKey||"cache-import"));
-    saved+=valid.length;
-   }
-  }
-  return{documents:snap.size,eligible,saved};
+  // Never migrate legacy YouTube search cache into the library: those videos
+  // predate AI moderation and must not be treated as approved.
+  return{documents:0,eligible:0,saved:0,skippedUnmoderated:true};
  }
  async function getPage({db,householdId,apiKey,query,order="date",pageToken=""}){
   const q=String(query||"").trim();if(!db||!householdId||!q)return{items:[],nextPageToken:"",fromCache:false};
