@@ -441,7 +441,7 @@ let homeVideoEnd=false;
 function homeVideoCacheKey(query){return "khtv_home_videos_v1_"+String(query||"").trim().toLocaleLowerCase();}
 function renderCachedHomeVideos(items,box,status){
   for(const item of items){
-    if(!item||!item.id||isShort(item)||box.querySelector('[data-home-video-id="'+item.id+'"]'))continue;
+    if(!item||!item.id||Number(item.durationSeconds)<120||isShort(item)||box.querySelector('[data-home-video-id="'+item.id+'"]'))continue;
     const card=document.createElement("div");card.className="video";card.dataset.homeVideoId=item.id;
     card.innerHTML='<button class="home-video-open" type="button" aria-label="Phát video trong Kids Home TV"><span class="thumb"><img loading="lazy" src="'+safeText(item.thumb||"")+'" alt=""></span><span class="vtitle">'+safeText(item.title||"Video")+'</span></button><div class="home-channel-row"><button class="home-channel-avatar-link" type="button" aria-label="Xem video của kênh này trong Kids Home TV"><span class="home-channel-avatar">▶</span></button><button class="vchannel home-channel-link" type="button">'+safeText(item.channel||"")+'</button></div>';
     card.querySelector(".home-video-open").addEventListener("click",()=>playItem(item,homeVideoItems));
