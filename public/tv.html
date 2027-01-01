@@ -973,15 +973,24 @@ $("reloadPage").onclick=async()=>{
   for(const item of library){
    if(item&&item.id&&item.thumb&&!seen.has(item.id)){seen.add(item.id);unique.push(item);}
   }
-  const currentlyShown=new Set(homeVideoItems.map(v=>v.id));
-  let pool=unique.filter(v=>!currentlyShown.has(v.id));
-  if(pool.length<1){
-   // Không có video mới: cho phép xáo trộn toàn bộ kho hiện có thay vì báo lỗi sai.
-   pool=unique.slice();
+  // Luôn đổi sang nhóm video khác trong kho, kể cả khi YouTube đã hết quota.
+  // Lưu ID nhóm vừa xem để lần tải lại sau vẫn tránh lặp, kể cả khi khởi động lại TV.
+  const rotationVideosKey="khtv_last_reload_video_ids_"+householdId;
+  let previousIds=[];
+  try{previousIds=JSON.parse(localStorage.getItem(rotationVideosKey)||"[]");}catch(_){previousIds=[];}
+  const previouslyShown=new Set(Array.isArray(previousIds)?previousIds.map(String):[]);
+  const currentShown=new Set(homeVideoItems.map(v=>String(v.id)));
+  let pool=unique.filter(v=>!previouslyShown.has(String(v.id))&&!currentShown.has(String(v.id)));
+  if(pool.length<Math.min(100,unique.length)){
+   const notCurrent=unique.filter(v=>!currentShown.has(String(v.id))&&!pool.some(p=>p.id===v.id));
+   pool.push(...notCurrent);
   }
-  if(!pool.length)throw new Error("Kho video đang trống. Hãy thử tìm kiếm một chủ đề để bổ sung video đầu tiên.");
+  if(!pool.length)pool=unique.filter(v=>!currentShown.has(String(v.id)));
+  if(!pool.length)pool=unique.slice();
+  if(!pool.length)throw new Error("Kho video đang trống. Hãy thử lại khi có video được lưu vào kho.");
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   const selected=pool.slice(0,Math.min(100,pool.length));
+  localStorage.setItem(rotationVideosKey,JSON.stringify(selected.map(v=>String(v.id))));
   homeVideoItems=selected;homeVideoSeen=new Set(selected.map(v=>v.id));
   homeVideoPageToken="";homeVideoEnd=true;homeVideoQuery=query;
   box.innerHTML="";
