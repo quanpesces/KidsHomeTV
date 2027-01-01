@@ -235,7 +235,7 @@ service cloud.firestore {
       isHouseholdMember(householdId) ||
       (request.auth != null &&
        get(/databases/$(database)/documents/households/$(householdId)/devices/$(deviceId)).data.tvUid == request.auth.uid &&
-       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remoteVideoStatus','tvCurrentVideo','tvWatchHistory']))
+       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remoteVideoStatus','tvCurrentVideo','tvWatchHistory','contentAgeProfile']))
      );
      allow delete: if false;
     }
