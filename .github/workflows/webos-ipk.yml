@@ -1,0 +1,53 @@
+name: Build Kids Home TV webOS IPK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'webos-app/**'
+      - '.github/workflows/webos-ipk.yml'
+      - 'public/icons/kids-home-tv-icon.png'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install official webOS CLI
+        run: npm install --global @webos-tools/cli
+
+      - name: Prepare hosted app package
+        run: |
+          mkdir -p dist
+          cp public/icons/kids-home-tv-icon.png webos-app/icon.png
+          test -s webos-app/appinfo.json
+          test -s webos-app/index.html
+          test -s webos-app/icon.png
+
+      - name: Build IPK
+        run: ares-package ./webos-app --outdir ./dist
+
+      - name: Verify IPK
+        run: |
+          ls -lh dist/*.ipk
+          ares-package --info dist/*.ipk
+
+      - name: Upload IPK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kids-Home-TV-webOS-IPK
+          path: dist/*.ipk
+          if-no-files-found: error
+          retention-days: 30
