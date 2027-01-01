@@ -385,7 +385,9 @@ function fmtDuration(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")
 function isShort(item){
   const url=String(item.url||"");
   const title=String(item.title||"");
-  return /youtube\.com\/shorts\//i.test(url) || /(^|\s)#shorts?(\b|$)/i.test(title);
+  const w=Number(item.thumbWidth||item.thumbnailWidth||0),h=Number(item.thumbHeight||item.thumbnailHeight||0);
+  // Loại Shorts nhận diện được qua URL/hashtag hoặc thumbnail dọc.
+  return /youtube\.com\/shorts\//i.test(url) || /(^|\s)#shorts?(\b|$)/i.test(title) || (w>0&&h>0&&h>w);
 }
 async function searchYouTube(query){
   const q=String(query||"").trim();
@@ -413,7 +415,7 @@ async function searchYouTube(query){
     currentItems=(detailsData.items||[]).map(v=>{
       const seconds=durationSeconds(v.contentDetails?.duration);
       const thumbs=v.snippet?.thumbnails||{};
-      return {id:v.id,title:v.snippet?.title||"Video YouTube",channel:v.snippet?.channelTitle||"",thumb:(thumbs.high||thumbs.medium||thumbs.default||{}).url||"",durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
+      const thumb=thumbs.high||thumbs.medium||thumbs.default||{};return {id:v.id,title:v.snippet?.title||"Video YouTube",channel:v.snippet?.channelTitle||"",thumb:thumb.url||"",thumbWidth:Number(thumb.width)||0,thumbHeight:Number(thumb.height)||0,durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
     }).filter(v=>v.thumb && !isShort(v));
     renderResults();
     const householdId=localStorage.getItem("khtv_household_id");
@@ -438,7 +440,7 @@ let homeVideoEnd=false;
 function homeVideoCacheKey(query){return "khtv_home_videos_v1_"+String(query||"").trim().toLocaleLowerCase();}
 function renderCachedHomeVideos(items,box,status){
   for(const item of items){
-    if(!item||!item.id||box.querySelector('[data-home-video-id="'+item.id+'"]'))continue;
+    if(!item||!item.id||isShort(item)||box.querySelector('[data-home-video-id="'+item.id+'"]'))continue;
     const card=document.createElement("div");card.className="video";card.dataset.homeVideoId=item.id;
     card.innerHTML='<button class="home-video-open" type="button" aria-label="Phát video trong Kids Home TV"><span class="thumb"><img loading="lazy" src="'+safeText(item.thumb||"")+'" alt=""></span><span class="vtitle">'+safeText(item.title||"Video")+'</span></button><div class="home-channel-row"><button class="home-channel-avatar-link" type="button" aria-label="Xem video của kênh này trong Kids Home TV"><span class="home-channel-avatar">▶</span></button><button class="vchannel home-channel-link" type="button">'+safeText(item.channel||"")+'</button></div>';
     card.querySelector(".home-video-open").addEventListener("click",()=>playItem(item,homeVideoItems));
