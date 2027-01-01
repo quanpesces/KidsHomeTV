@@ -1,0 +1,26 @@
+(function(){
+  async function moderate(videos, ageProfile){
+    const endpoint=String(window.KHTV_MODERATION_URL||"").trim();
+    if(!endpoint) throw new Error("Chưa cấu hình địa chỉ Cloudflare AI. Hãy triển khai Worker và nhập URL vào moderation-config.js.");
+    const response=await fetch(endpoint,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ageProfile:ageProfile||"4-6",videos:videos.map(v=>({
+        id:String(v.id||""),
+        title:String(v.title||"").slice(0,300),
+        channel:String(v.channel||"").slice(0,200),
+        thumb:String(v.thumb||"")
+      }))})
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||"Cloudflare AI moderation failed");
+    if(!Array.isArray(data.results)||data.results.length!==videos.length) throw new Error("Kết quả kiểm duyệt AI không đầy đủ.");
+    const byId=new Map(data.results.map(x=>[String(x.id),x]));
+    return videos.map(v=>{
+      const verdict=byId.get(String(v.id));
+      if(!verdict||verdict.approved!==true||verdict.riskLevel!=="low") return null;
+      return {...v,aiModerated:true,aiModerationAge:ageProfile||"4-6",aiModerationAt:Date.now()};
+    }).filter(Boolean);
+  }
+  window.KHTVModeration={moderate};
+})();
