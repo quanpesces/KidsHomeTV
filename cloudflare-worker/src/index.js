@@ -96,20 +96,18 @@ export default {
       if (!Array.isArray(body.videos) || body.videos.length < 1 || body.videos.length > 8) {
         return json({ error: "Mỗi lần chỉ kiểm duyệt từ 1 đến 8 video." }, 400, origin);
       }
-      const results = [];
-      for (const video of body.videos) {
+      const results = await Promise.all(body.videos.map(async video => {
         if (!validVideo(video)) {
-          results.push({ id: String(video?.id || ""), approved: false, riskLevel: "high", reason: "Thông tin video không hợp lệ." });
-          continue;
+          return { id: String(video?.id || ""), approved: false, riskLevel: "high", reason: "Thông tin video không hợp lệ." };
         }
         try {
           const verdict = await moderateOne(video, age, env);
-          results.push({ id: video.id, ...verdict });
+          return { id: video.id, ...verdict };
         } catch (error) {
           // Fail closed: AI error means this video is not approved or saved.
-          results.push({ id: video.id, approved: false, riskLevel: "high", reason: "Không kiểm duyệt được: " + String(error.message || error).slice(0, 180), unavailable: true });
+          return { id: video.id, approved: false, riskLevel: "high", reason: "Không kiểm duyệt được: " + String(error.message || error).slice(0, 180), unavailable: true };
         }
-      }
+      }));
       return json({ results }, 200, origin);
     } catch (error) {
       return json({ error: String(error.message || error).slice(0, 300) }, 400, origin);
