@@ -184,7 +184,12 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
 </div>
 <div id="playerWrap"><div id="player"></div><div id="youtubeCornerShield" aria-hidden="true"></div><div id="youtubeBrandShield" aria-hidden="true"></div><div id="playerTimeBadge">Còn lại: --:--</div><div class="player-nav" id="playerNav"><button type="button" id="playerPrev" aria-label="Bài trước" title="Bài trước">⏮</button><span id="playerNavStatus">0/0</span><button type="button" id="playerNext" aria-label="Bài tiếp theo" title="Bài tiếp theo">⏭</button></div><button type="button" id="playerClose" class="player-x" aria-label="Đóng video">×</button></div>
 <div id="pairPanel"><div class="dialog"><h2>Kết nối điện thoại với TV</h2><p>Trên điện thoại, nhập ID thiết bị đầy đủ hiển thị bên dưới để liên kết đúng TV này.</p><div id="qrcode"></div><div class="code" id="pairCode">------</div><p id="pairStatus">Đang chờ điện thoại kết nối...</p><p class="pair-note">Lưu ý: Đây là ghép đôi Kids Home TV, không phải đăng nhập tài khoản Google/YouTube và không kích hoạt YouTube Premium.</p><button class="action" id="pairClose">Đóng</button></div></div>
-<div id="googleLoginPanel"><div class="dialog"><h2>Đăng nhập Google</h2><p>Quét mã QR bằng điện thoại hoặc mở địa chỉ xác nhận, sau đó nhập mã hiển thị bên dưới.</p><div id="googleQr" style="background:white;padding:14px;width:190px;height:190px;margin:18px auto"></div><div class="code" id="googleUserCode">--------</div><p id="googleLoginStatus">Đang tạo mã đăng nhập…</p><p class="pair-note">Đăng nhập này xác nhận tài khoản Google trong Kids Home TV. Không đăng nhập phiên YouTube chính thức và không kích hoạt YouTube Premium.</p><button class="close" id="googleLoginClose">Đóng</button></div></div><div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần ghép đôi với ứng dụng điện thoại.</p><div style="margin:18px auto;padding:16px;background:#1b2a3e;border-radius:14px;max-width:560px"><label for="dailyLimitSelect" style="display:block;font-size:18px;font-weight:800;margin-bottom:10px">Thời lượng xem mỗi lần mở ứng dụng</label><input id="dailyLimitSelect" type="number" min="0" max="1440" step="1" inputmode="numeric" placeholder="Nhập số phút (ví dụ: 35)" style="font-size:20px;padding:10px 14px;border-radius:10px;background:#fff;color:#111;width:100%"><p style="font-size:14px;color:#c4d0df;margin:8px 0 0">Nhập số phút tùy ý từ 1 đến 1440. Nhập 0 để không giới hạn.</p><button class="action" id="saveDailyLimit" style="margin-top:12px">Lưu thời gian</button><p id="dailyLimitStatus" style="font-size:14px;margin:8px 0 0">Thời gian được đồng bộ với điện thoại đã ghép nối.</p></div><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><p id="pairingStatus" style="font-size:15px;color:#aebdd0;margin:10px 0"></p><button class="action" id="disconnectTV" style="background:#9b3540;margin-top:10px;display:none">Ngắt kết nối điện thoại</button><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><button class="action" id="showGoogleLogin">Đăng nhập Google</button> <button class="close" id="settingsClose">Đóng</button></div></div>
+<div id="googleLoginPanel"><div class="dialog"><h2>Đăng nhập Google</h2><p>Quét mã QR bằng điện thoại hoặc mở địa chỉ xác nhận, sau đó nhập mã hiển thị bên dưới.</p><div id="googleQr" style="background:white;padding:14px;width:190px;height:190px;margin:18px auto"></div><div class="code" id="googleUserCode">--------</div><p id="googleLoginStatus">Đang tạo mã đăng nhập…</p><p class="pair-note">Đăng nhập này xác nhận tài khoản Google trong Kids Home TV. Không đăng nhập phiên YouTube chính thức và không kích hoạt YouTube Premium.</p><button class="close" id="googleLoginClose">Đóng</button></div></div><div id="settingsPanel"><div class="dialog"><h2>Cài đặt Kids Home TV</h2><p id="configStatus">Cấu hình kết nối chưa được thêm.</p><p>Để đồng bộ, cần ghép đôi với ứng dụng điện thoại.</p><div style="margin:18px auto;padding:16px;background:#1b2a3e;border-radius:14px;max-width:560px"><label for="dailyLimitSelect" style="display:block;font-size:18px;font-weight:800;margin-bottom:10px">Thời lượng xem mỗi lần mở ứng dụng</label><input id="dailyLimitSelect" type="number" min="0" max="1440" step="1" inputmode="numeric" placeholder="Nhập số phút (ví dụ: 35)" style="font-size:20px;padding:10px 14px;border-radius:10px;background:#fff;color:#111;width:100%"><p style="font-size:14px;color:#c4d0df;margin:8px 0 0">Nhập số phút tùy ý từ 1 đến 1440. Nhập 0 để không giới hạn.</p><button class="action" id="saveDailyLimit" style="margin-top:12px">Lưu thời gian</button><div style="margin:18px auto;padding:16px;background:#1b2a3e;border-radius:14px;max-width:560px;text-align:left">
+<label for="contentAgeProfile" style="display:block;font-size:18px;font-weight:800;margin-bottom:10px">Độ tuổi người xem</label>
+<select id="contentAgeProfile" style="font-size:20px;padding:12px;border-radius:10px;background:#fff;color:#111;width:100%">
+<option value="0-3">0–3 tuổi · Mầm non</option><option value="4-6">4–6 tuổi · Mẫu giáo</option><option value="7-9">7–9 tuổi · Tiểu học nhỏ</option><option value="10-12">10–12 tuổi · Tiểu học lớn</option><option value="13+">13 tuổi trở lên · Thiếu niên</option></select>
+<p style="font-size:14px;color:#c4d0df;margin:8px 0 0">Lựa chọn này dùng để áp dụng mức nội dung và kiểm duyệt AI phù hợp với độ tuổi. Phụ huynh có thể thay đổi bất cứ lúc nào.</p>
+<button class="action" id="saveAgeProfile" style="margin-top:12px">Lưu độ tuổi</button><p id="ageProfileStatus" style="font-size:14px;margin:8px 0 0">Cài đặt được đồng bộ với thiết bị đã ghép nối.</p></div><p id="dailyLimitStatus" style="font-size:14px;margin:8px 0 0">Thời gian được đồng bộ với điện thoại đã ghép nối.</p></div><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><p id="pairingStatus" style="font-size:15px;color:#aebdd0;margin:10px 0"></p><button class="action" id="disconnectTV" style="background:#9b3540;margin-top:10px;display:none">Ngắt kết nối điện thoại</button><div id="googleAccountBox" class="hidden"><p id="googleAccountText" class="status"></p><button class="close" id="googleLogout">Đăng xuất</button></div><button class="action" id="showGoogleLogin">Đăng nhập Google</button> <button class="close" id="settingsClose">Đóng</button></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -207,6 +212,8 @@ const DAILY_LIMIT_KEY="khtv_daily_limit";
 const DAILY_REMAINING_KEY="khtv_daily_remaining_seconds";
 const DAILY_LOCKED_KEY="khtv_daily_locked";
 const savedDailyLimit=Math.max(0,Number(localStorage.getItem(DAILY_LIMIT_KEY)||0));
+const AGE_PROFILE_KEY="khtv_content_age_profile";
+let contentAgeProfile=localStorage.getItem(AGE_PROFILE_KEY)||"4-6";
 const savedDailyRemaining=Number(localStorage.getItem(DAILY_REMAINING_KEY));
 let dailyLimitMinutes=savedDailyLimit;
 let sessionRemainingSeconds=dailyLimitMinutes>0&&Number.isFinite(savedDailyRemaining)?Math.max(0,Math.min(dailyLimitMinutes*60,savedDailyRemaining)):dailyLimitMinutes*60;
@@ -666,6 +673,18 @@ $('saveDailyLimit').onclick=async()=>{
   status.textContent=minutes===0?"Đã lưu: không giới hạn thời gian.":"Đã lưu: "+minutes+" phút. TV đã bắt đầu lượt xem mới.";
  }catch(e){status.textContent="Không lưu được: "+(e.message||e);}
 };
+$('saveAgeProfile').onclick=async()=>{
+ const status=$("ageProfileStatus"),profile=String($("contentAgeProfile").value||"");
+ if(!["0-3","4-6","7-9","10-12","13+"].includes(profile)){status.textContent="Vui lòng chọn độ tuổi hợp lệ.";return;}
+ const householdId=localStorage.getItem("khtv_household_id");
+ if(!householdId||!db){status.textContent="TV chưa ghép nối điện thoại hoặc chưa kết nối Firebase.";return;}
+ try{
+  status.textContent="Đang lưu độ tuổi…";
+  await db.collection("households").doc(householdId).collection("devices").doc(tvId).collection("settings").doc("main").set({contentAgeProfile:profile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  contentAgeProfile=profile;localStorage.setItem(AGE_PROFILE_KEY,profile);
+  status.textContent="Đã lưu nhóm tuổi "+profile+". Cài đặt đã được đồng bộ.";
+ }catch(e){status.textContent="Không lưu được: "+(e.message||e);}
+};
 $('settingsClose').onclick=()=>$('settingsPanel').classList.remove("show");$('dailyUnlockButton').onclick=()=>requestParentApproval("unlock");$('parentAuthClose').onclick=closeParentApproval;
 $('disconnectTV').onclick=disconnectTV;$('pairClose').onclick=closePair;$('showGoogleLogin').onclick=startGoogleLogin;$('googleLoginClose').onclick=closeGoogleLogin;$('googleLogout').onclick=logoutGoogleAccount;
 
@@ -724,7 +743,7 @@ async function requestParentApproval(purpose){
     const finishApproval=()=>{
      parentAuthCurrentRef=null;
      closeParentApproval();
-     if(purpose==="settings"){$("settingsPanel").classList.add("show");if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);}
+     if(purpose==="settings"){$("settingsPanel").classList.add("show");if($("dailyLimitSelect"))$("dailyLimitSelect").value=String(dailyLimitMinutes);if($("contentAgeProfile"))$("contentAgeProfile").value=contentAgeProfile;}
      else{dailyLocked=false;sessionRemainingSeconds=dailyLimitMinutes*60;warningShown=false;$("dailyLock").style.display="none";lastUsageTick=Date.now();updateDailyTimerUI();}
     };
     if(approvedUid===householdId){finishApproval();}
@@ -833,6 +852,7 @@ function listenHousehold(householdId){
   if(d.paired===false&&localStorage.getItem("khtv_household_id")===householdId){
    clearTVPairing("Điện thoại đã ngắt kết nối. Hãy nhập lại ID TV để ghép nối.");return;
   }
+  if(typeof d.contentAgeProfile==="string"&&["0-3","4-6","7-9","10-12","13+"].includes(d.contentAgeProfile)){contentAgeProfile=d.contentAgeProfile;localStorage.setItem(AGE_PROFILE_KEY,contentAgeProfile);if($("contentAgeProfile"))$("contentAgeProfile").value=contentAgeProfile;}
   if(typeof d.dailyLimitMinutes==="number"){
    const resetToken=String(d.timerResetAt||"");
    const resetKey="khtv_last_timer_reset_token";
