@@ -12,7 +12,7 @@ const AGE_LABELS = {
 };
 
 function corsHeaders(origin) {
-  const allowed = ALLOWED_ORIGINS.has(origin) || /^https:\/\/.*\.web\.app$/.test(origin || "");
+  const allowed = ALLOWED_ORIGINS.has(origin);
   return {
     "Access-Control-Allow-Origin": allowed ? origin : "https://kids-home-tv.web.app",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -123,7 +123,7 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
-    if (!ALLOWED_ORIGINS.has(origin) && !/^https:\/\/.*\.web\.app$/.test(origin)) return json({ error: "Origin not allowed." }, 403, origin);
+    if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
     if (!env.GEMINI_API_KEY) return json({ error: "Chưa cấu hình GEMINI_API_KEY trên Cloudflare." }, 503, origin);
     try {
       const uid = await verifyFirebaseToken(request, env);
