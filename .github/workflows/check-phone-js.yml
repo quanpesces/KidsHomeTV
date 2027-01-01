@@ -40,4 +40,4 @@ jobs:
           }
           if (failed) process.exit(1);
           if (!n) throw new Error('No inline scripts found in public/index.html');
-          NODEE
+          NODE
