@@ -483,6 +483,8 @@ input:focus,input:active,select:focus,textarea:focus{
 <script src="/moderation-client.js?v=20270102"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
+// Gắn xử lý ghép nối ngay khi script bắt đầu, không phụ thuộc các phần khởi tạo phía dưới.
+window.khtvSubmitPairing=async function(){const st=document.getElementById('tvCodeStatus');if(st)st.textContent='Đang nhận thao tác…';try{await submitTVCode();}catch(e){if(st)st.textContent='Lỗi: '+(e?.message||String(e));console.error('KHTV pairing error',e);}};
 function toast(msg){let old=document.getElementById('toast');if(old)old.remove();let d=document.createElement('div');d.id='toast';d.textContent=msg;d.style.cssText='position:fixed;left:16px;right:16px;bottom:90px;background:#101b4d;color:white;padding:14px 16px;border-radius:15px;z-index:20;box-shadow:0 5px 20px #0003;font-size:14px';document.body.appendChild(d);setTimeout(()=>d.remove(),4000)}
 let qrStream=null, qrTimer=null, qrCanvas=null, qrContext=null, qrBusy=false;
 async function ensurePhoneFirebase(){
@@ -784,7 +786,7 @@ async function watchTVAuthorizationRequests(){
 document.getElementById('phoneDisconnectTV')?.addEventListener('click',disconnectTVFromPhone);
 // Chỉ gắn một bộ xử lý duy nhất cho nút ghép nối.
 const pairButton=document.getElementById('tvCodeSubmit'),pairInput=document.getElementById('tvPairCode');
-window.khtvSubmitPairing=async function(){const st=document.getElementById('tvCodeStatus');if(st)st.textContent='Đang nhận thao tác…';try{await submitTVCode();}catch(e){if(st)st.textContent='Lỗi: '+(e?.message||String(e));console.error('KHTV pairing error',e);}};
+
 if(pairInput&&!pairInput.dataset.bound){pairInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitTVCode();}});pairInput.addEventListener('input',()=>{const st=document.getElementById('tvCodeStatus');if(st)st.textContent='';});pairInput.dataset.bound='1';}
 
 document.getElementById('qrScanButton')?.addEventListener('click',()=>{
