@@ -981,33 +981,8 @@ $("reloadPage").onclick=async()=>{
   const ready=await (firebaseReady||Promise.resolve(false));
   const householdId=localStorage.getItem("khtv_household_id");
   if(!ready||!db||!householdId||!window.KHTVSharedYouTube)throw new Error("Chưa kết nối được kho video dùng chung.");
-  const topics=[
-   "nhạc thiếu nhi bài hát trẻ em vui nhộn",
-   "trẻ em hoạt động thể thao vận động ngoài trời",
-   "video giáo dục trẻ em học tập khoa học",
-   "hoạt động thực tế cho trẻ em trò chơi gia đình",
-   "truyện cổ tích kể chuyện thiếu nhi",
-   "hoạt hình thiếu nhi giáo dục",
-   "trẻ em nhảy múa ca hát biểu diễn",
-   "thủ công sáng tạo vẽ tranh cho trẻ em",
-   "động vật thiên nhiên khám phá cho trẻ em",
-   "học tiếng Anh cho trẻ em bài hát"
-  ];
-  const rotationKey="khtv_library_topic_index_"+householdId;
-  let index=Number(localStorage.getItem(rotationKey)||0);
-  if(!Number.isFinite(index)||index<0)index=0;
-  const query=topics[index%topics.length];
-  localStorage.setItem(rotationKey,String((index+1)%topics.length));
-  const apiKey=window.YOUTUBE_API_KEY||"";
-  if(apiKey&&window.KHTVSharedYouTube.getPage){
-   try{
-    const page=await window.KHTVSharedYouTube.getPage({db,householdId,apiKey,query,order:"relevance",pageToken:""});
-    if(page.items&&page.items.length)statusText="Đã bổ sung video chủ đề: "+query+". ";
-   }catch(apiError){
-    console.warn("Không thể bổ sung video mới từ YouTube:",apiError);
-    statusText="Chưa lấy thêm được video từ YouTube (có thể đã hết hạn mức). ";
-   }
-  }else statusText="Chưa cấu hình YouTube API nên chỉ dùng video đã lưu. ";
+  // Chỉ luân phiên video đã lưu; không gọi YouTube API khi bấm tải lại.
+  const query=homeVideoQuery;
   if(window.KHTVSharedYouTube.syncCacheToLibrary){
    try{
     const imported=await window.KHTVSharedYouTube.syncCacheToLibrary({db,householdId});
