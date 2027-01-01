@@ -786,6 +786,7 @@ async function watchTVAuthorizationRequests(){
 document.getElementById('phoneDisconnectTV')?.addEventListener('click',disconnectTVFromPhone);
 // Chỉ gắn một bộ xử lý duy nhất cho nút ghép nối.
 const pairButton=document.getElementById('tvCodeSubmit'),pairInput=document.getElementById('tvPairCode');
+if(pairButton&&!pairButton.dataset.bound){pairButton.addEventListener('click',submitTVCode);pairButton.dataset.bound='1';}
 
 if(pairInput&&!pairInput.dataset.bound){pairInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitTVCode();}});pairInput.addEventListener('input',()=>{const st=document.getElementById('tvCodeStatus');if(st)st.textContent='';});pairInput.dataset.bound='1';}
 
