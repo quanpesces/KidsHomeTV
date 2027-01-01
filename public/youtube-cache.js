@@ -28,11 +28,11 @@
    }
   }catch(e){console.warn("Không thể dọn kho video dùng chung:",e);}
  }
- async function listLibrary({db,householdId,limit=100,category=""}){
+ async function listLibrary({db,householdId,limit=100,category="",ageProfile=""}){
   if(!db||!householdId)return [];
   let q=db.collection("households").doc(householdId).collection("youtube_video_library").orderBy("lastSeenAtMs","desc").limit(Math.max(1,Math.min(500,Number(limit)||100)));
   if(category)q=q.where("searchQuery","==",String(category));
-  const snap=await q.get();return snap.docs.map(d=>d.data()).filter(x=>x&&x.aiModerated===true&&x.aiModerationAge&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
+  const snap=await q.get();return snap.docs.map(d=>d.data()).filter(x=>x&&x.aiModerated===true&&x.aiModerationAge&&(!ageProfile||x.aiModerationAge===ageProfile)&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
  }
  async function fetchPage(apiKey,q,order,token){
   const p={part:"snippet",type:"video",maxResults:"25",safeSearch:"strict",regionCode:"KR",relevanceLanguage:"vi",order,q,key:apiKey};
