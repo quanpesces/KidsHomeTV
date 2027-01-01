@@ -73,5 +73,5 @@
   const waitingItems=Array.isArray(d.items)?d.items:[];try{await saveLibrary(db,householdId,waitingItems,q);}catch(e){};
   return{items:waitingItems,nextPageToken:d.nextPageToken||"",fromCache:true,waiting:true};
  }
- window.KHTVSharedYouTube={getPage,listLibrary};
+ window.KHTVSharedYouTube={getPage,listLibrary,saveLibrary};
 })();
