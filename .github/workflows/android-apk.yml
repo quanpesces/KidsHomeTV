@@ -6,6 +6,7 @@ on:
     paths:
       - 'android/**'
       - 'public/icons/kids-home-tv-logo-01.png'
+      - 'public/tv.html'
       - '.github/workflows/android-apk.yml'
     branches:
       - main
