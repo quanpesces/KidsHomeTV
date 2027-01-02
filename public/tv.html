@@ -203,6 +203,58 @@ footer{height:8vh;min-height:54px;display:flex;align-items:center;justify-conten
   outline:1px solid #9bd4ff;
   outline-offset:2px;
 }
+
+/* Responsive TV layout: scale typography and panels to available screen size. */
+html{font-size:clamp(12px,1vw,18px)}
+@media (max-height:800px){
+ #app{padding:1vh 1.5vw .7vh;gap:.7vh}
+ header{height:8vh;min-height:48px;gap:1.2vw}
+ .brand-logo{width:clamp(145px,18vw,260px);max-height:7vh}
+ .tv-device-id{font-size:clamp(9px,.8vw,13px);padding:.4vh .6vw}
+ .navbtn{font-size:clamp(11px,1vw,16px);padding:.8vh 1vw}
+ .topright{font-size:clamp(13px,1.25vw,19px);gap:.8vw}
+ #settings,#reloadPage{font-size:clamp(12px,1.05vw,16px);padding:7px 10px}
+ .inline-search{height:5.5vh;min-height:40px;border-radius:12px}
+ .inline-search input{font-size:clamp(14px,1.1vw,18px)}
+ .inline-search button{font-size:clamp(12px,.95vw,15px);padding:.7vh 1.2vw}
+ .content{gap:.8vh}
+ .home-recommendations{gap:.8vh}
+ .home-recommendations .sectionhead{font-size:clamp(16px,1.55vw,22px)}
+ .home-recommendations .videos{gap:1.2vh .8vw}
+ .home-recommendations .thumb{border-radius:9px}
+ .home-recommendations .vtitle{font-size:clamp(11px,.9vw,14px);line-height:1.2}
+ .home-recommendations .vchannel,.home-recommendations .home-channel-link{font-size:clamp(10px,.72vw,12px)}
+ footer{height:6vh;min-height:36px;font-size:clamp(10px,.9vw,14px);padding:0 .6vw}
+ .shield{font-size:clamp(16px,1.5vw,22px)}
+ .dialog{width:min(88vw,680px);max-height:90vh;overflow-y:auto;padding:clamp(16px,2.2vh,26px);border-radius:16px}
+ .dialog h2{font-size:clamp(20px,2.4vh,27px);margin-bottom:8px}
+ .dialog p{font-size:clamp(13px,1.7vh,16px);line-height:1.4}
+ .action,.close{font-size:clamp(13px,1.6vh,17px);padding:9px 16px}
+ #qrcode{width:min(34vh,280px);height:min(34vh,280px);padding:9px}
+ .code{font-size:clamp(20px,2.8vh,26px);letter-spacing:3px}
+ #screen{padding:3vh 4vw}
+ .screenhead{font-size:clamp(20px,2.8vh,26px);margin-bottom:2vh}
+ .searchrow input{font-size:clamp(16px,2vh,20px);padding:10px 14px}
+ .searchrow button,.action{font-size:clamp(13px,1.7vh,17px);padding:10px 16px}
+ .results{gap:1.2vh 1vw}
+ .result{padding:7px}
+ .result b{font-size:clamp(12px,1.5vh,15px)}
+}
+@media (max-width:1366px){
+ .home-recommendations .videos{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .brand{min-width:0}
+ .topnav{gap:.35vw}
+ .navbtn{padding-left:.8vw;padding-right:.8vw}
+}
+@media (max-height:600px){
+ header{height:7vh;min-height:40px}
+ .inline-search{min-height:34px}
+ footer{min-height:30px}
+ .home-recommendations .videos{gap:.8vh .6vw}
+ .dialog{max-height:88vh;padding:12px 18px}
+ #qrcode{width:min(28vh,210px);height:min(28vh,210px)}
+}
+
 </style>
 </head>
 <body>
