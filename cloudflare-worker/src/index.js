@@ -113,7 +113,7 @@ Không được phê duyệt chỉ vì video có vẻ là hoạt hình.`;
   const parsed = JSON.parse(text);
   if (typeof parsed.approved !== "boolean") throw new Error("Gemini trả kết quả không hợp lệ");
   return {
-    approved: parsed.approved && parsed.riskLevel === "low",
+    approved: parsed.approved && (age === "adult" ? ["low", "medium"].includes(parsed.riskLevel) : parsed.riskLevel === "low"),
     riskLevel: ["low", "medium", "high"].includes(parsed.riskLevel) ? parsed.riskLevel : "high",
     categories: Array.isArray(parsed.categories) ? parsed.categories.slice(0, 8).map(x => String(x).slice(0, 50)) : [],
     reason: String(parsed.reason || "Không đủ căn cứ xác nhận an toàn").slice(0, 300)
