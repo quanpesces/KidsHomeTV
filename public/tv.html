@@ -746,7 +746,10 @@ $('saveAgeProfile').onclick=async()=>{
   status.textContent="Đang lưu độ tuổi…";
   await db.collection("households").doc(householdId).collection("devices").doc(tvId).collection("settings").doc("main").set({contentAgeProfile:profile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   contentAgeProfile=profile;localStorage.setItem(AGE_PROFILE_KEY,profile);
-  status.textContent="Đã lưu nhóm tuổi "+profile+". Cài đặt đã được đồng bộ.";
+  status.textContent="Đã lưu nhóm tuổi "+profile+". Đang lọc lại video trên màn hình chính…";
+  homeLibraryCursor=null;homeVideoPageToken="";homeVideoEnd=false;homeVideoSeen=new Set();homeVideoItems=[];
+  await loadHomeVideos(homeVideoQuery||"video thiếu nhi hoạt hình vui nhộn",true);
+  status.textContent="Đã lưu nhóm tuổi "+profile+". Màn hình chính đã tự lọc lại video theo độ tuổi mới và đồng bộ với điện thoại.";
  }catch(e){status.textContent="Không lưu được: "+(e.message||e);}
 };
 $('settingsClose').onclick=()=>$('settingsPanel').classList.remove("show");$('dailyUnlockButton').onclick=()=>requestParentApproval("unlock");$('parentAuthClose').onclick=closeParentApproval;
