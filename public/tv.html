@@ -475,13 +475,13 @@ async function searchYouTube(query){
       const thumbs=v.snippet?.thumbnails||{};
       const thumb=thumbs.high||thumbs.medium||thumbs.default||{};return {id:v.id,title:v.snippet?.title||"Video YouTube",channel:v.snippet?.channelTitle||"",thumb:thumb.url||"",thumbWidth:Number(thumb.width)||0,thumbHeight:Number(thumb.height)||0,durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
     }).filter(v=>v.thumb && v.durationSeconds>=120 && !isShort(v));
-    $('results').innerHTML="<p>AI đang kiểm duyệt hình ảnh và thông tin video theo độ tuổi đã chọn...</p>";
+    $('results').innerHTML=contentAgeProfile==='adult'?"<p>Đang chuẩn bị kết quả tìm kiếm cho nhóm Trưởng thành...</p>":"<p>AI đang kiểm duyệt hình ảnh và thông tin video theo độ tuổi đã chọn...</p>";
     if(!window.KHTVModeration)throw new Error("Thiếu mô-đun kiểm duyệt AI.");
     const approved=await window.KHTVModeration.moderate(fetchedItems,contentAgeProfile);
     currentItems=approved;
     renderResults();
     const rejected=fetchedItems.length-approved.length;
-    $('results').insertAdjacentHTML("beforeend",'<p class="save-status">AI đã duyệt '+approved.length+'/'+fetchedItems.length+' video theo nhóm tuổi '+safeText(contentAgeProfile)+'. '+rejected+' video bị loại hoặc chưa xác minh được.</p>');
+    $('results').insertAdjacentHTML("beforeend",'<p class="save-status">'+(contentAgeProfile==='adult'?'Đã bỏ lọc AI cho nhóm Trưởng thành. ':'AI đã duyệt ')+approved.length+'/'+fetchedItems.length+' video theo nhóm tuổi '+safeText(contentAgeProfile)+'. '+(contentAgeProfile==='adult'?'':' '+rejected+' video bị loại hoặc chưa xác minh được.')+'</p>');
     const householdId=localStorage.getItem("khtv_household_id");
     if(db&&householdId&&window.KHTVSharedYouTube&&window.KHTVSharedYouTube.saveLibrary){
       try{
