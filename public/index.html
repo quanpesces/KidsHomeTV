@@ -1005,11 +1005,11 @@ async function searchPhoneVideos(){
   if(!candidates.length){status.textContent='Không tìm thấy video đủ điều kiện.';return;}
   status.textContent=ageProfile==='adult'?'Đã tìm '+candidates.length+' video. Đang chuẩn bị kết quả cho nhóm Trưởng thành...':'Đã tìm '+candidates.length+' video đủ điều kiện. AI đang kiểm duyệt theo độ tuổi...';
   if(!window.KHTVModeration)throw new Error('Thiếu mô-đun kiểm duyệt AI.');
-  const approved=await window.KHTVModeration.moderate(candidates,ageProfile);
+  const approved=ageProfile==="adult"?candidates:(window.KHTVModeration?await window.KHTVModeration.moderate(candidates,ageProfile):(()=>{throw new Error("Thiếu mô-đun kiểm duyệt AI.");})());
   if(!approved.length){status.textContent='AI không duyệt video nào hoặc chưa xác minh được. Không hiển thị video chưa kiểm duyệt.';return;}
   const {db}=await ensurePhoneFirebase();
   if(!db)throw new Error('Không kết nối được Firestore để lưu kho video.');
-  await window.KHTVSharedYouTube.saveLibrary(db,householdId,approved,q);
+  await window.KHTVSharedYouTube.saveLibrary(db,householdId,approved,q,ageProfile);
   const saved=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500,ageProfile});
   const savedIds=new Set(saved.map(v=>String(v.id||v.videoId||'')));
   const savedCount=approved.filter(v=>savedIds.has(String(v.id))).length;
