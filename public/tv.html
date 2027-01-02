@@ -476,8 +476,7 @@ async function searchYouTube(query){
       const thumb=thumbs.high||thumbs.medium||thumbs.default||{};return {id:v.id,title:v.snippet?.title||"Video YouTube",channel:v.snippet?.channelTitle||"",thumb:thumb.url||"",thumbWidth:Number(thumb.width)||0,thumbHeight:Number(thumb.height)||0,durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
     }).filter(v=>v.thumb && v.durationSeconds>=120 && !isShort(v));
     $('results').innerHTML=contentAgeProfile==='adult'?"<p>Đang chuẩn bị kết quả tìm kiếm cho nhóm Trưởng thành...</p>":"<p>AI đang kiểm duyệt hình ảnh và thông tin video theo độ tuổi đã chọn...</p>";
-    if(!window.KHTVModeration)throw new Error("Thiếu mô-đun kiểm duyệt AI.");
-    const approved=await window.KHTVModeration.moderate(fetchedItems,contentAgeProfile);
+    const approved=contentAgeProfile==="adult"?fetchedItems:(window.KHTVModeration?await window.KHTVModeration.moderate(fetchedItems,contentAgeProfile):(()=>{throw new Error("Thiếu mô-đun kiểm duyệt AI.");})());
     currentItems=approved;
     renderResults();
     const rejected=fetchedItems.length-approved.length;
@@ -485,7 +484,7 @@ async function searchYouTube(query){
     const householdId=localStorage.getItem("khtv_household_id");
     if(db&&householdId&&window.KHTVSharedYouTube&&window.KHTVSharedYouTube.saveLibrary){
       try{
-        await window.KHTVSharedYouTube.saveLibrary(db,householdId,currentItems,q);
+        await window.KHTVSharedYouTube.saveLibrary(db,householdId,currentItems,q,contentAgeProfile);
         const saved=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500,ageProfile:contentAgeProfile});
         const savedIds=new Set(saved.map(v=>String(v.id||v.videoId||"")));
         const confirmed=currentItems.filter(v=>savedIds.has(String(v.id)));
