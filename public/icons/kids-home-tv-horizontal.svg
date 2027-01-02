@@ -1,26 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" role="img" aria-labelledby="title">
 <title id="title">KIDS HOME TV</title>
-<defs>
- <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#0874d8"/></linearGradient>
- <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff6259"/><stop offset="1" stop-color="#df202b"/></linearGradient>
- <filter id="shadow" x="-15%" y="-20%" width="130%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#102d55" flood-opacity=".2"/></filter>
-</defs>
-<g filter="url(#shadow)">
- <path d="M325 76 L470 15 L615 76" fill="none" stroke="#e52c36" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
- <path d="M347 79 L470 27 L593 79" fill="none" stroke="#ff7668" stroke-width="5" stroke-linecap="round"/>
- <text x="25" y="155" font-family="Arial, sans-serif" font-size="102" font-weight="900" letter-spacing="-5" fill="#ef4444" stroke="#fff" stroke-width="8" paint-order="stroke">K</text>
- <text x="95" y="155" font-family="Arial, sans-serif" font-size="102" font-weight="900" letter-spacing="-5" fill="#f5a623" stroke="#fff" stroke-width="8" paint-order="stroke">I</text>
- <text x="145" y="155" font-family="Arial, sans-serif" font-size="102" font-weight="900" letter-spacing="-5" fill="#65c84b" stroke="#fff" stroke-width="8" paint-order="stroke">D</text>
- <text x="220" y="155" font-family="Arial, sans-serif" font-size="102" font-weight="900" letter-spacing="-5" fill="#9b59d0" stroke="#fff" stroke-width="8" paint-order="stroke">S</text>
- <text x="330" y="155" font-family="Arial, sans-serif" font-size="102" font-weight="900" letter-spacing="-5" fill="#168bdc" stroke="#fff" stroke-width="8" paint-order="stroke">H</text>
- <circle cx="478" cy="116" r="49" fill="#168bdc" stroke="#fff" stroke-width="8"/>
- <rect x="455" y="94" width="18" height="18" rx="4" fill="#fff"/><rect x="483" y="94" width="18" height="18" rx="4" fill="#fff"/><rect x="455" y="122" width="18" height="18" rx="4" fill="#fff"/><rect x="483" y="122" width="18" height="18" rx="4" fill="#fff"/>
- <text x="536" y="155" font-family="Arial, sans-serif" font-size="102" font-weight="900" letter-spacing="-5" fill="#168bdc" stroke="#fff" stroke-width="8" paint-order="stroke">ME</text>
- <rect x="760" y="48" width="175" height="139" rx="34" fill="url(#blue)" stroke="#fff" stroke-width="9"/>
- <path d="M805 47 L786 18 M885 47 L904 18" stroke="#0874d8" stroke-width="11" stroke-linecap="round"/>
- <circle cx="782" cy="17" r="10" fill="#ffc83d"/><circle cx="908" cy="17" r="10" fill="#ffc83d"/>
- <rect x="778" y="68" width="139" height="99" rx="22" fill="url(#red)"/>
- <text x="847" y="139" text-anchor="middle" font-family="Arial, sans-serif" font-size="69" font-weight="900" fill="#fff">TV</text>
- <path d="M260 202 Q480 232 700 202" fill="none" stroke="#f5b82e" stroke-width="10" stroke-linecap="round"/>
+<!-- Transparent background; compact horizontal brand mark -->
+<g font-family="Arial Rounded MT Bold, Trebuchet MS, Arial, sans-serif" font-weight="900">
+  <text x="12" y="82" font-size="62" letter-spacing="1">
+    <tspan fill="#ef4444">K</tspan><tspan fill="#f5a623">I</tspan><tspan fill="#54b948">D</tspan><tspan fill="#168bdc">S</tspan>
+  </text>
+  <path d="M245 77 L352 13 L459 77" fill="none" stroke="#ef4444" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="240" y="166" font-size="112" letter-spacing="-5" fill="#1678c8">H</text>
+  <path d="M365 70 L414 40 L463 70 L463 151 Q463 160 454 160 L374 160 Q365 160 365 151 Z" fill="#f5a623"/>
+  <rect x="385" y="91" width="22" height="22" rx="4" fill="#fff"/>
+  <rect x="421" y="91" width="22" height="22" rx="4" fill="#fff"/>
+  <path d="M395 160 V132 Q395 121 405 121 Q415 121 415 132 V160" fill="#fff"/>
+  <text x="477" y="166" font-size="112" letter-spacing="-5" fill="#1678c8">ME</text>
+  <rect x="724" y="46" width="164" height="126" rx="25" fill="#1678c8"/>
+  <path d="M765 44 L747 19 M847 44 L865 19" stroke="#1678c8" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="745" cy="17" r="8" fill="#ef4444"/><circle cx="867" cy="17" r="8" fill="#ef4444"/>
+  <rect x="741" y="63" width="130" height="91" rx="16" fill="#fff"/>
+  <path d="M791 88 L791 130 L829 109 Z" fill="#ef4444"/>
+  <text x="806" y="207" text-anchor="middle" font-size="28" letter-spacing="7" fill="#1678c8">TV</text>
 </g>
 </svg>
