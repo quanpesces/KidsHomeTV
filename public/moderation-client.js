@@ -26,7 +26,7 @@
       const byId=new Map(data.results.map(x=>[String(x.id),x]));
       for(const v of chunk){
         const verdict=byId.get(String(v.id));
-        if(verdict&&verdict.approved===true&&verdict.riskLevel==="low"){
+        if(verdict&&verdict.approved===true&&(verdict.riskLevel==="low"||(ageProfile==="adult"&&verdict.riskLevel==="medium"))){
           approved.push({...v,aiModerated:true,aiModerationAge:ageProfile||"4-6",aiModerationAt:Date.now()});
         }else{
           rejected.push({id:String(v.id||""),title:String(v.title||"Video").slice(0,100),reason:String(verdict?.reason||"AI không trả lý do").slice(0,220),unavailable:!!verdict?.unavailable});
