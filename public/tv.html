@@ -815,6 +815,8 @@ $('disconnectTV').onclick=disconnectTV;$('pairClose').onclick=closePair;$('showG
 
 /* Điều khiển remote TV: mũi tên, OK/Enter, Back/Escape */
 document.addEventListener("keydown",e=>{
+  // Không can thiệp khi Chrome/IME đang ghép ký tự tiếng Việt (Telex/VNI).
+  if(e.isComposing||e.keyCode===229)return;
   if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter","Escape","Backspace"].includes(e.key)){
     if(e.key==="Escape"||e.key==="Backspace"){if($('playerWrap').classList.contains("show"))closePlayer();else if($('pairPanel').classList.contains("show"))closePair();else if($('screen').classList.contains("show"))closeScreen();else $('settingsPanel').classList.remove("show");return;}
     const els=[...document.querySelectorAll('button:not(:disabled),input')].filter(x=>x.offsetParent!==null);
