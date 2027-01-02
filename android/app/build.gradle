@@ -45,9 +45,9 @@ android {
     }
 }
 
-// Build trigger: use the latest Kids Home TV logo uploaded to public/icons/apple-touch-icon.png.
+// Use the approved master app logo for both Android variants.
 tasks.register('copyLauncherLogo', Copy) {
-    from('../../public/icons/kids-home-tv-icon.png')
+    from('../../public/icons/kids-home-tv-logo-01.png')
     into("$buildDir/generated/res/launcherIcon/mipmap-nodpi")
     rename { 'ic_launcher_logo.png' }
 }
