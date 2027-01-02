@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'public/icons/kids-home-tv-app.svg'
       - '.github/workflows/android-apk.yml'
     branches:
       - main
@@ -18,6 +19,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Convert the current SVG logo to Android PNG launcher icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 512 -h 512 public/icons/kids-home-tv-app.svg -o public/icons/kids-home-tv-icon.png
+          test -s public/icons/kids-home-tv-icon.png
 
       - name: Set up Java
         uses: actions/setup-java@v4
