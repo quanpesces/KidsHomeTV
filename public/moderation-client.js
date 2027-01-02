@@ -1,5 +1,8 @@
 (function(){
   async function moderate(videos, ageProfile){
+    if(ageProfile==="adult"){
+      return videos.map(v=>({...v,aiModerated:true,aiModerationAge:"adult",aiModerationAt:Date.now(),aiModerationBypass:true}));
+    }
     const endpoint=String(window.KHTV_MODERATION_URL||"").trim();
     if(!endpoint) throw new Error("Chưa cấu hình địa chỉ Cloudflare AI. Hãy triển khai Worker và nhập URL vào moderation-config.js.");
     const approved=[];
