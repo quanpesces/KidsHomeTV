@@ -9,8 +9,11 @@
   "background_color": "#eaf6ff",
   "theme_color": "#b9e6ff",
   "icons": [
-    {"src": "/icons/kids-home-tv-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "/icons/kids-home-tv-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-    {"src": "/icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any"}
+    {
+      "src": "/icons/kids-home-tv-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
