@@ -459,10 +459,10 @@ async function searchYouTube(query){
   currentItems=[];
   try{
     const fetchedItems=[];let pageToken="";let pages=0;
-    // Mỗi lượt tìm cố gắng lấy đủ 100 video hợp lệ; mỗi trang YouTube tối đa 50 kết quả.
-    while(fetchedItems.length<100&&pages<8){
+    // Mỗi lượt tìm chỉ lấy tối đa 25 video từ một trang YouTube.
+    while(fetchedItems.length<25&&pages<1){
       const searchUrl=new URL("https://www.googleapis.com/youtube/v3/search");
-      const params={part:"snippet",type:"video",maxResults:"50",safeSearch:"strict",regionCode:"KR",relevanceLanguage:"vi",q,key:apiKey};
+      const params={part:"snippet",type:"video",maxResults:"25",safeSearch:"strict",regionCode:"KR",relevanceLanguage:"vi",q,key:apiKey};
       if(pageToken)params.pageToken=pageToken;
       searchUrl.search=new URLSearchParams(params).toString();
       const searchResponse=await fetch(searchUrl);
@@ -479,7 +479,7 @@ async function searchYouTube(query){
           const seconds=durationSeconds(v.contentDetails?.duration),thumbs=v.snippet?.thumbnails||{},thumb=thumbs.high||thumbs.medium||thumbs.default||{};
           return{id:v.id,title:v.snippet?.title||"Video YouTube",channel:v.snippet?.channelTitle||"",thumb:thumb.url||"",thumbWidth:Number(thumb.width)||0,thumbHeight:Number(thumb.height)||0,durationSeconds:seconds,url:"https://www.youtube.com/watch?v="+v.id};
         }).filter(v=>v.thumb&&v.durationSeconds>=120&&!isShort(v));
-        const known=new Set(fetchedItems.map(v=>v.id));for(const v of pageItems)if(!known.has(v.id)&&fetchedItems.length<100)fetchedItems.push(v);
+        const known=new Set(fetchedItems.map(v=>v.id));for(const v of pageItems)if(!known.has(v.id)&&fetchedItems.length<25)fetchedItems.push(v);
       }
       pages++;pageToken=searchData.nextPageToken||"";if(!pageToken)break;
     }
