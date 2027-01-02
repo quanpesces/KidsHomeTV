@@ -961,7 +961,7 @@ function listenPhoneTVState(){
   }
   const ref=phoneTVRef(db,householdId);
   if(window.phoneTVStateListener)window.phoneTVStateListener();
-  window.phoneTVStateListener=ref.onSnapshot(s=>{if(s.exists)renderPhoneTVState(s.data()||{});},e=>{const n=document.getElementById('phoneTVNowContent');if(n)n.textContent='Không đọc được trạng thái TV: '+e.message;});
+  window.phoneTVStateListener=ref.onSnapshot(s=>{if(s.exists){const state=s.data()||{};const age=state.contentAgeProfile;if(typeof age==='string'&&['0-3','4-6','7-9','10-12','13+'].includes(age)){localStorage.setItem('khtv_content_age_profile',age);window.khtvContentAgeProfile=age;const ageStatus=document.getElementById('phoneVideoStatus');if(ageStatus)ageStatus.textContent='Độ tuổi tìm kiếm đã đồng bộ theo TV: '+age;}renderPhoneTVState(state);}},e=>{const n=document.getElementById('phoneTVNowContent');if(n)n.textContent='Không đọc được trạng thái TV: '+e.message;});
  }).catch(e=>{const n=document.getElementById('phoneTVNowContent');if(n)n.textContent='Chưa kết nối được TV: '+e.message;});
 }
 async function searchPhoneVideos(){
