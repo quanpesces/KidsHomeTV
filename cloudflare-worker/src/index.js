@@ -8,7 +8,8 @@ const AGE_LABELS = {
   "4-6": "4–6 tuổi (mẫu giáo)",
   "7-9": "7–9 tuổi (tiểu học nhỏ)",
   "10-12": "10–12 tuổi (tiểu học lớn)",
-  "13+": "13 tuổi trở lên (thiếu niên)"
+  "13+": "13–17 tuổi (thiếu niên)",
+  "adult": "người trưởng thành (18 tuổi trở lên)"
 };
 
 function corsHeaders(origin) {
@@ -83,10 +84,13 @@ async function moderateOne(video, age, env) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   }
   const base64 = btoa(binary);
-  const prompt = `Bạn là bộ lọc an toàn nội dung video dành cho trẻ em. Đánh giá video theo nhóm tuổi: ${AGE_LABELS[age]}.
+  const audienceRules = age === "adult"
+    ? "Đây là hồ sơ người trưởng thành 18+. Có thể chấp nhận chủ đề, ngôn ngữ và bối cảnh dành cho người lớn ở mức không đồ họa. Vẫn PHẢI từ chối nội dung khiêu dâm/tình dục lộ liễu, khỏa thân rõ ràng, bạo lực đồ họa/đẫm máu, cổ súy tự hại, hướng dẫn chế tạo hoặc sử dụng vũ khí/chất cấm, cờ bạc bất hợp pháp, thù ghét/đe dọa, lừa đảo hoặc thử thách nguy hiểm. Không tự động chặn chỉ vì chủ đề trưởng thành."
+    : "Đây là hồ sơ trẻ em/thiếu niên. Từ chối nội dung tình dục/gợi dục, khỏa thân, bạo lực/đẫm máu, kinh dị/đe dọa, tự hại, chất gây nghiện, cờ bạc, thử thách nguy hiểm, ngôn ngữ thù ghét, nội dung người lớn hoặc hình ảnh gây ám ảnh. Với trẻ nhỏ, áp dụng tiêu chuẩn nghiêm ngặt hơn.";
+  const prompt = `Bạn là bộ lọc phân loại an toàn video. Đánh giá video theo nhóm tuổi: ${AGE_LABELS[age]}.
 Chỉ sử dụng tiêu đề, tên kênh và ảnh thumbnail. Không suy đoán nội dung không có bằng chứng.
-Từ chối nếu có dấu hiệu tình dục/gợi dục, khỏa thân, bạo lực/đẫm máu, kinh dị/đe dọa, tự hại, chất gây nghiện, cờ bạc, thử thách nguy hiểm, ngôn ngữ thù ghét, nội dung người lớn hoặc hình ảnh gây ám ảnh. Với trẻ nhỏ, áp dụng tiêu chuẩn nghiêm ngặt hơn.
-Nếu thumbnail mơ hồ, đáng sợ, gây sốc, hoặc không đủ căn cứ để xác định an toàn, hãy từ chối.
+${audienceRules}
+Nếu thumbnail mơ hồ, gây sốc, hoặc không đủ căn cứ để xác định an toàn, hãy từ chối.
 Trả về DUY NHẤT JSON hợp lệ theo cấu trúc:
 {"approved":true|false,"riskLevel":"low|medium|high","categories":["..."],"reason":"lý do ngắn bằng tiếng Việt"}
 Video:
