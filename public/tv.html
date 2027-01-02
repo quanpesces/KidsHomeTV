@@ -648,6 +648,8 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
   if(!homeVideoItems.length){
     box.innerHTML='<p class="home-loading">Kho video đã duyệt đang trống. Hãy tìm kiếm video để bổ sung vào kho.</p>';
   }
+  // Luôn nhả khóa tải, kể cả khi kho hiện không có video phù hợp; lần đồng bộ sau vẫn được phép thử lại.
+  homeVideoLoading=false;
 
 }
 
@@ -978,7 +980,7 @@ function listenHousehold(householdId){
   if(d.paired===false&&localStorage.getItem("khtv_household_id")===householdId){
    clearTVPairing("Điện thoại đã ngắt kết nối. Hãy nhập lại ID TV để ghép nối.");return;
   }
-  if(typeof d.contentAgeProfile==="string"&&["0-3","4-6","7-9","10-12","13+"].includes(d.contentAgeProfile)){contentAgeProfile=d.contentAgeProfile;localStorage.setItem(AGE_PROFILE_KEY,contentAgeProfile);if($("contentAgeProfile"))$("contentAgeProfile").value=contentAgeProfile;}
+  if(typeof d.contentAgeProfile==="string"&&["0-3","4-6","7-9","10-12","13+","adult"].includes(d.contentAgeProfile)){const profileChanged=contentAgeProfile!==d.contentAgeProfile;contentAgeProfile=d.contentAgeProfile;localStorage.setItem(AGE_PROFILE_KEY,contentAgeProfile);if($("contentAgeProfile"))$("contentAgeProfile").value=contentAgeProfile;if(profileChanged){homeLibraryCursor=null;homeVideoEnd=false;homeVideoSeen=new Set();homeVideoItems=[];loadHomeVideos(homeVideoQuery||"video thiếu nhi hoạt hình vui nhộn",true).catch(e=>console.warn("Không thể tải lại thư viện theo nhóm tuổi:",e));}}
   if(typeof d.dailyLimitMinutes==="number"){
    const resetToken=String(d.timerResetAt||"");
    const resetKey="khtv_last_timer_reset_token";
