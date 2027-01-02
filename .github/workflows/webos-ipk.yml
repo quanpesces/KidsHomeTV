@@ -8,7 +8,7 @@ on:
     paths:
       - 'webos-app/**'
       - '.github/workflows/webos-ipk.yml'
-      - 'public/icons/kids-home-tv-icon.png'
+      - 'public/icons/kids-home-tv-app.svg'
 
 permissions:
   contents: read
@@ -28,10 +28,16 @@ jobs:
       - name: Install official webOS CLI
         run: npm install --global @webos-tools/cli
 
+      - name: Convert the current SVG logo to webOS PNG icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 512 -h 512 public/icons/kids-home-tv-app.svg -o webos-app/icon.png
+          test -s webos-app/icon.png
+
       - name: Prepare hosted app package
         run: |
           mkdir -p dist
-          cp public/icons/kids-home-tv-icon.png webos-app/icon.png
           test -s webos-app/appinfo.json
           test -s webos-app/index.html
           test -s webos-app/icon.png
