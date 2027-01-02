@@ -510,7 +510,22 @@ async function searchYouTube(query){
     }
   }catch(err){
     console.error(err);
-    $('results').innerHTML="<p>Không tìm được video. Kiểm tra API Key, giới hạn website, YouTube Data API v3 hoặc hạn mức API. Chi tiết: "+safeText(err.message)+"</p>";
+    const message=String(err&&err.message||err);
+    const temporaryLimit=/rateLimitExceeded|userRateLimitExceeded|backendError|temporarily|try again|quotaExceeded|dailyLimitExceeded|exceeded your quota|đã vượt giới hạn|thử lại sau/i.test(message);
+    const householdId=localStorage.getItem("khtv_household_id");
+    let fallback=[];
+    if(temporaryLimit&&db&&householdId&&window.KHTVSharedYouTube){
+      try{
+        fallback=await window.KHTVSharedYouTube.listLibrary({db,householdId,limit:500,ageProfile:contentAgeProfile});
+      }catch(libraryError){console.warn("Không đọc được kho video chung khi YouTube giới hạn:",libraryError);}
+      if(fallback.length){
+        currentItems=fallback;
+        renderResults();
+        $('results').insertAdjacentHTML("beforeend",'<p class="save-status">YouTube đang giới hạn lượt tìm kiếm tạm thời. Đang hiển thị '+fallback.length+' video có sẵn trong kho chung; bạn có thể phát ngay mà không cần chờ API.</p>');
+        return;
+      }
+    }
+    $('results').innerHTML="<p>"+(temporaryLimit?"YouTube đang giới hạn lượt tìm kiếm tạm thời. ":"Không tìm được video. ")+"Không có video phù hợp trong kho chung để thay thế. Chi tiết: "+safeText(message)+"</p>";
   }
 }
 function renderResults(){
