@@ -585,6 +585,7 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
     const ready=await (firebaseReady||Promise.resolve(false));
     const householdId=localStorage.getItem("khtv_household_id");
     if(ready&&db&&householdId&&window.KHTVSharedYouTube){
+     watchSharedLibraryLive(householdId);
      if(window.KHTVSharedYouTube.syncCacheToLibrary)await window.KHTVSharedYouTube.syncCacheToLibrary({db,householdId});
      const firstPage=window.KHTVSharedYouTube.getLibraryPage
        ?await window.KHTVSharedYouTube.getLibraryPage({db,householdId,limit:100,ageProfile:contentAgeProfile})
@@ -635,6 +636,37 @@ async function loadHomeVideos(query="video thiếu nhi hoạt hình vui nhộn",
 
 }
 
+let sharedLibraryLiveUnsub=null,sharedLibraryLiveHousehold="";
+function watchSharedLibraryLive(householdId){
+ if(!householdId||!db||!window.KHTVSharedYouTube)return;
+ if(sharedLibraryLiveUnsub&&sharedLibraryLiveHousehold===householdId)return;
+ if(sharedLibraryLiveUnsub){sharedLibraryLiveUnsub();sharedLibraryLiveUnsub=null;}
+ sharedLibraryLiveHousehold=householdId;
+ const col=db.collection("households").doc(householdId).collection("youtube_video_library");
+ let firstSnapshot=true;
+ sharedLibraryLiveUnsub=col.orderBy("lastSeenAtMs","desc").limit(1000).onSnapshot(snapshot=>{
+  if(firstSnapshot){firstSnapshot=false;return;}
+  const incoming=[];
+  snapshot.docChanges().forEach(change=>{
+   if(change.type!=="added"&&change.type!=="modified")return;
+   const v={...change.doc.data(),id:change.doc.id};
+   const allowed=contentAgeProfile==="adult"
+    ?v.aiModerationAge==="adult"&&v.moderationMode==="bypassed"
+    :v.aiModerated===true&&v.aiModerationAge===contentAgeProfile;
+   if(!allowed||!v.thumb||Number(v.durationSeconds)<120||isShort(v))return;
+   if(Number(v.thumbWidth)>0&&Number(v.thumbHeight)>Number(v.thumbWidth))return;
+   if(homeVideoSeen.has(String(v.id)))return;
+   incoming.push(v);
+  });
+  if(!incoming.length)return;
+  const box=$("videos");if(!box)return;
+  incoming.forEach(v=>{homeVideoSeen.add(String(v.id));homeVideoItems.push(v);});
+  renderCachedHomeVideos(incoming,box,box.querySelector(".home-scroll-status"));
+  const status=box.querySelector(".home-scroll-status");
+  if(status){status.textContent="Kho video chung vừa có "+incoming.length+" video mới.";status.style.display="";}
+  saveHomeVideoCache();
+ },err=>console.warn("Không thể theo dõi kho video chung theo thời gian thực:",err));
+}
 async function loadMoreSharedLibrary(){
  if(homeLibraryPaging||homeVideoEnd)return;
  const ready=await (firebaseReady||Promise.resolve(false));
@@ -886,6 +918,8 @@ async function createPairing(){
       if(pairStatus==="paired"&&existingData.householdId){
         localStorage.setItem("khtv_household_id",existingData.householdId);
         listenHousehold(existingData.householdId);
+        watchSharedLibraryLive(existingData.householdId);
+        loadHomeVideos(homeVideoQuery||"video thiếu nhi hoạt hình vui nhộn",true).catch(console.warn);
       }
     }else{
       const pairData={
@@ -909,6 +943,8 @@ async function createPairing(){
         localStorage.setItem("khtv_household_id",d.householdId);
         localStorage.setItem("khtv_tv_id",tvId);
         listenHousehold(d.householdId);
+        watchSharedLibraryLive(d.householdId);
+        loadHomeVideos(homeVideoQuery||"video thiếu nhi hoạt hình vui nhộn",true).catch(console.warn);
         if(pairListener){pairListener();pairListener=null;}
         setTimeout(()=>{closePair();$('settingsPanel').classList.remove("show");},1600);
       }else if(d.status==="expired"){
