@@ -15,13 +15,13 @@ import android.view.WindowManager
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
-    private val homeUrl = "https://kids-home-tv.web.app/tv.html"
+    private val homeUrl get() = if (BuildConfig.IS_PHONE) "https://kids-home-tv.web.app/" else "https://kids-home-tv.web.app/tv.html"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Force the TV interface to open in landscape, regardless of the device's current orientation.
-        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        requestedOrientation = if (BuildConfig.IS_PHONE) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         webView = WebView(this)
         webView.set背景()
