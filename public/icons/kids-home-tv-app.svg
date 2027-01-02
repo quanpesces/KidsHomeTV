@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">KIDS HOME TV app icon</title>
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#e9f8ff"/><stop offset="1" stop-color="#bce8ff"/></linearGradient>
+ <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#0874d8"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<path d="M95 220 L256 92 L417 220" fill="none" stroke="#e52c36" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="92" y="204" width="328" height="222" rx="58" fill="url(#screen)" stroke="#fff" stroke-width="14"/>
+<rect x="126" y="239" width="260" height="152" rx="35" fill="#fff"/>
+<rect x="153" y="263" width="206" height="105" rx="25" fill="#eaf7ff"/>
+<path d="M204 316 L204 284 L236 316 L204 348 Z" fill="#e52c36"/>
+<path d="M260 284 V348" stroke="#168bdc" stroke-width="15" stroke-linecap="round"/>
+<path d="M293 284 V348" stroke="#168bdc" stroke-width="15" stroke-linecap="round"/>
+<circle cx="155" cy="405" r="11" fill="#ffd24a"/><circle cx="357" cy="405" r="11" fill="#ffd24a"/>
+</svg>
