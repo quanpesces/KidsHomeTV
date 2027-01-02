@@ -6,16 +6,17 @@
  async function hash(v){const b=new TextEncoder().encode(v),d=await crypto.subtle.digest("SHA-256",b);return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,"0")).join("");}
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const LIBRARY_LIMIT=10000;
- async function saveLibrary(db,householdId,items,query){
+ async function saveLibrary(db,householdId,items,query,ageProfile=""){
   if(!Array.isArray(items)||!items.length)return;
-  items=items.filter(x=>x&&x.aiModerated===true&&x.aiModerationAge&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
+  const adultMode=ageProfile==="adult";
+  items=items.filter(x=>x&&((adultMode)|| (x.aiModerated===true&&x.aiModerationAge))&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
   const col=db.collection("households").doc(householdId).collection("youtube_video_library");
   const now=Date.now();
   for(let i=0;i<items.length;i+=400){
    const batch=db.batch();
    for(const v of items.slice(i,i+400)){
     if(!v||!v.id)continue;
-    batch.set(col.doc(String(v.id)),{...v,videoId:String(v.id),searchQuery:String(query||""),lastSeenAtMs:now,addedAtMs:now},{merge:true});
+    batch.set(col.doc(String(v.id)),{...v,videoId:String(v.id),searchQuery:String(query||""),...(adultMode?{aiModerated:false,aiModerationAge:"adult",moderationMode:"bypassed"}:{}),lastSeenAtMs:now,addedAtMs:now},{merge:true});
    }
    await batch.commit();
   }
@@ -32,14 +33,14 @@
   if(!db||!householdId)return [];
   let q=db.collection("households").doc(householdId).collection("youtube_video_library").orderBy("lastSeenAtMs","desc").limit(Math.max(1,Math.min(500,Number(limit)||100)));
   if(category)q=q.where("searchQuery","==",String(category));
-  const snap=await q.get();return snap.docs.map(d=>d.data()).filter(x=>x&&x.aiModerated===true&&x.aiModerationAge&&(!ageProfile||x.aiModerationAge===ageProfile)&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
+  const snap=await q.get();return snap.docs.map(d=>d.data()).filter(x=>x&&((ageProfile==="adult"?x.aiModerationAge==="adult"&&x.moderationMode==="bypassed":x.aiModerated===true&&x.aiModerationAge&&(!ageProfile||x.aiModerationAge===ageProfile)))&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
  }
  async function getLibraryPage({db,householdId,limit=100,ageProfile="",after=null}){
   if(!db||!householdId)return{items:[],nextCursor:null};
   let q=db.collection("households").doc(householdId).collection("youtube_video_library").orderBy("lastSeenAtMs","desc").limit(Math.max(1,Math.min(200,Number(limit)||100)));
   if(after)q=q.startAfter(after);
   const snap=await q.get();
-  const items=snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x&&x.aiModerated===true&&x.aiModerationAge&&(!ageProfile||x.aiModerationAge===ageProfile)&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
+  const items=snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x&&((ageProfile==="adult"?x.aiModerationAge==="adult"&&x.moderationMode==="bypassed":x.aiModerated===true&&x.aiModerationAge&&(!ageProfile||x.aiModerationAge===ageProfile)))&&Number(x.durationSeconds)>=120&&!short(x.title)&&!(Number(x.thumbWidth)>0&&Number(x.thumbHeight)>Number(x.thumbWidth)));
   return{items,nextCursor:snap.docs.length===Math.max(1,Math.min(200,Number(limit)||100))?snap.docs[snap.docs.length-1]:null};
  }
  async function fetchPage(apiKey,q,order,token){
