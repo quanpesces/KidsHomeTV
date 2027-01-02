@@ -145,7 +145,7 @@ service cloud.firestore {
     allow create, update: if (isHouseholdMember(householdId) ||
      (request.auth != null && get(/databases/$(database)/documents/households/$(householdId)).data.tvUid == request.auth.uid))
      && request.resource.data.videoId == videoId
-     && request.resource.data.keys().hasOnly(['id','videoId','title','channel','channelId','thumb','thumbWidth','thumbHeight','durationSeconds','url','searchQuery','lastSeenAtMs','addedAtMs','aiModerated','aiModerationAge','aiModerationAt'])
+     && request.resource.data.keys().hasOnly(['id','videoId','title','channel','channelId','thumb','thumbWidth','thumbHeight','durationSeconds','url','searchQuery','lastSeenAtMs','addedAtMs','aiModerated','aiModerationAge','aiModerationAt','moderationMode'])
      && request.resource.data.title is string && request.resource.data.thumb is string
      && request.resource.data.lastSeenAtMs is number && request.resource.data.addedAtMs is number;
     allow delete: if isHouseholdMember(householdId) ||
