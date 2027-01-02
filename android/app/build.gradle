@@ -13,6 +13,21 @@ android {
     namespace 'com.kidshometv.app'
     compileSdk 35
 
+    buildFeatures { buildConfig true }
+
+    flavorDimensions += 'device'
+    productFlavors {
+        tv {
+            dimension 'device'
+            buildConfigField 'boolean', 'IS_PHONE', 'false'
+        }
+        phone {
+            dimension 'device'
+            applicationIdSuffix '.phone'
+            buildConfigField 'boolean', 'IS_PHONE', 'true'
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
